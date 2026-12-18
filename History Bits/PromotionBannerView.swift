@@ -69,11 +69,22 @@ struct PromotionBannerView: View {
                                 Circle().stroke(theme.current.accent.opacity(0.25), lineWidth: 1)
                             )
 
-                        Image(logoAssetName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 74, height: 74)
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                        Group {
+                            if UIImage(named: logoAssetName) != nil {
+                                Image(logoAssetName)
+                                    .resizable()
+                                    .scaledToFit()
+                            } else {
+                                // Fallback until a logo image is added to Assets
+                                Image(systemName: "shield.fill")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .padding(10)
+                                    .foregroundStyle(theme.current.textPrimary)
+                            }
+                        }
+                        .frame(width: 74, height: 74)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
 
                         // Star “stamp”
                         Image(systemName: "star.fill")

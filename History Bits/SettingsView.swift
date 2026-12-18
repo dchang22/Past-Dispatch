@@ -5,14 +5,15 @@ struct SettingsView: View {
     @EnvironmentObject var streak: StreakStore
     @EnvironmentObject var achievements: AchievementStore
     @EnvironmentObject var appPrefs: PreferencesStore
-    @EnvironmentObject var notifier: NotificationManager   // ✅ use EnvironmentObject
+    @EnvironmentObject var notifier: NotificationManager
+    @EnvironmentObject var dayManager: DailyFactsManager
 
     @State private var showingTimePicker = false
     @State private var notifyTime: Date = PreferencesStore.default9AM
     @State private var notifyEnabled: Bool = true
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             List {
 
                 // ✅ Profile
@@ -115,7 +116,7 @@ struct SettingsView: View {
 
                 // MARK: Streaks
                 Section(header: Text("Streaks").foregroundColor(theme.current.textPrimary)) {
-                    row("Current streak", "\(max(1, streak.streakCount)) days")
+                    row("Current streak", "\(streak.currentStreak) days")
                     row("Best streak", "\(streak.bestStreak) days")
                 }
                 .listRowBackground(theme.current.background)
@@ -163,6 +164,13 @@ struct SettingsView: View {
                 }
             }
             .themedNavBar(theme.current)
+            .onChange(of: notifyTime) { _ in
+                // Apply a new reminder time right away.
+                Task {
+                    if notifyEnabled { await scheduleDaily() }
+                    else { appPrefs.notificationTime = notifyTime }
+                }
+            }
             .sheet(isPresented: $showingTimePicker) {
                 TimeDialView(time: $notifyTime)
                     .environmentObject(theme)
@@ -174,8 +182,8 @@ struct SettingsView: View {
                 notifyTime = appPrefs.notificationTime
                 if notifyEnabled { await scheduleDaily() }
 
-                achievements.checkAll(savedCount: appPrefs.savedCount,
-                                      streak: streak.streakCount,
+                achievements.checkAll(savedCount: dayManager.saved.count,
+                                      streak: streak.currentStreak,
                                       bestStreak: streak.bestStreak)
             }
         }
@@ -188,8 +196,7 @@ struct SettingsView: View {
         appPrefs.notificationTime = notifyTime
         let comps = Calendar.current.dateComponents([.hour, .minute], from: notifyTime)
         await notifier.scheduleDaily(hour: comps.hour ?? 9,
-                                     minute: comps.minute ?? 0,
-                                     body: "Your daily history bit awaits.")
+                                     minute: comps.minute ?? 0)
     }
 
     private func timeString(from date: Date) -> String {
@@ -219,7 +226,7 @@ struct TimeDialView: View {
     }
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             VStack(spacing: 24) {
                 Text("When do you want to learn?")
                     .font(.headline)

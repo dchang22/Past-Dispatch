@@ -1,20 +1,17 @@
 import SwiftUI
 
+/// First-launch welcome: name, look, and daily reminder.
 struct OnboardingView: View {
     @EnvironmentObject var prefs: PreferencesStore
-    @EnvironmentObject var streak: StreakStore
-    @EnvironmentObject var achievements: AchievementStore
     @EnvironmentObject var notifier: NotificationManager
-    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var theme: ThemeManager
 
     @State private var localUsername: String = ""
-    @State private var theme: String = "Warm Vintage"
+    @State private var style: ThemeStyle = .warmVintage
+    @State private var nightMode = false
     @State private var wantsNotifications = true
     @State private var time: Date = PreferencesStore.default9AM
 
-    let themes = ["Warm Vintage", "Modern Academic", "Night Mode"]
-
-    // ✅ NEW: trimmed username helper
     private var trimmedUsername: String {
         localUsername.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -27,9 +24,11 @@ struct OnboardingView: View {
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
 
-                    Picker("Theme", selection: $theme) {
-                        ForEach(themes, id: \.self) { Text($0) }
+                    Picker("Style", selection: $style) {
+                        ForEach(ThemeStyle.allCases) { Text($0.title).tag($0) }
                     }
+
+                    Toggle("Night Mode", isOn: $nightMode)
                 }
 
                 Section("Daily reminder") {
@@ -39,13 +38,12 @@ struct OnboardingView: View {
                 }
 
                 Section {
-                    Button(role: .none) {
+                    Button {
                         finish()
                     } label: {
                         Text("Finish")
                             .frame(maxWidth: .infinity)
                     }
-                    // ✅ NEW: require a name before finishing
                     .disabled(trimmedUsername.isEmpty)
                 }
             }
@@ -53,36 +51,35 @@ struct OnboardingView: View {
         }
         .onAppear {
             localUsername = prefs.username
-            theme = prefs.selectedTheme
+            style = theme.style
+            nightMode = theme.nightModeOn
             time = prefs.notificationTime
-            wantsNotifications = prefs.notificationsEnabled
+            wantsNotifications = true
         }
+        // Preview the look live while choosing.
+        .onChange(of: style) { theme.style = $0 }
+        .onChange(of: nightMode) { theme.nightModeOn = $0 }
+        .preferredColorScheme(nightMode ? .dark : .light)
     }
 
     private func finish() {
         prefs.username = trimmedUsername
-        prefs.selectedTheme = theme
         prefs.notificationTime = time
         prefs.notificationsEnabled = wantsNotifications
-        prefs.hasCompletedOnboarding = true
+        theme.style = style
+        theme.nightModeOn = nightMode
 
         if wantsNotifications {
             Task {
                 _ = await notifier.requestAuthorization()
-                let comps = Calendar.current.dateComponents([.hour, .minute], from: time)
-                await notifier.scheduleDaily(
-                    hour: comps.hour ?? 9,
-                    minute: comps.minute ?? 0,
-                    body: "Your daily history bit awaits."
-                )
+                let (hour, minute) = prefs.notificationHourMinute
+                await notifier.scheduleDaily(hour: hour, minute: minute)
             }
         } else {
             notifier.cancelAll()
         }
 
-        streak.bumpOnLaunch()
-        achievements.checkAll(savedCount: prefs.savedCount,
-                              streak: streak.streakCount,
-                              bestStreak: streak.bestStreak)
+        // Closes the welcome screen (RootView watches this flag).
+        prefs.hasCompletedOnboarding = true
     }
 }

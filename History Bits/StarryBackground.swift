@@ -1,33 +1,36 @@
 import SwiftUI
 
+/// Night-mode star field. Star positions are generated once, so they stay put
+/// instead of jumping around every time the screen updates.
 struct StarryBackground: View {
     @Environment(\.colorScheme) var colorScheme
-    private let starCount = 100
+
+    private struct Star {
+        let x: CGFloat        // 0...1 of width
+        let y: CGFloat        // 0...1 of height
+        let size: CGFloat
+        let opacity: Double
+    }
+
+    @State private var stars: [Star] = (0..<100).map { _ in
+        Star(x: .random(in: 0...1),
+             y: .random(in: 0...1),
+             size: .random(in: 1.5...3.0),
+             opacity: .random(in: 0.3...0.8))
+    }
 
     var body: some View {
-        ZStack {
-            if colorScheme == .dark {
-                GeometryReader { geometry in
-                    ForEach(0..<starCount, id: \.self) { _ in
-                        Circle()
-                            .fill(Color.yellow.opacity(Double.random(in: 0.3...0.8)))
-                            .frame(width: CGFloat.random(in: 1.5...3.0),
-                                   height: CGFloat.random(in: 1.5...3.0))
-                            .position(
-                                x: CGFloat.random(in: 0...geometry.size.width),
-                                y: CGFloat.random(in: 0...geometry.size.height)
-                            )
-                    }
+        if colorScheme == .dark {
+            Canvas { ctx, size in
+                for star in stars {
+                    let rect = CGRect(x: star.x * size.width,
+                                      y: star.y * size.height,
+                                      width: star.size,
+                                      height: star.size)
+                    ctx.fill(Path(ellipseIn: rect), with: .color(Color.yellow.opacity(star.opacity)))
                 }
-                .ignoresSafeArea()
             }
+            .ignoresSafeArea()
         }
     }
 }
-//
-//  StarryBackground.swift
-//  History Bits
-//
-//  Created by Diego Chang on 10/30/25.
-//
-

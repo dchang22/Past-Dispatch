@@ -5,6 +5,7 @@ struct FactDetailView: View {
     @EnvironmentObject var dayManager: DailyFactsManager
     @EnvironmentObject var prefs: PreferencesStore
     @EnvironmentObject var achievements: AchievementStore
+    @EnvironmentObject var streak: StreakStore
     @EnvironmentObject var theme: ThemeManager
 
     var body: some View {
@@ -52,11 +53,8 @@ struct FactDetailView: View {
                     HStack(spacing: 12) {
                         Button {
                             dayManager.toggleSaved(fact)
-                            if dayManager.isSaved(fact) {
-                                prefs.incrementSavedCount()
-                            }
                             achievements.checkAll(
-                                savedCount: prefs.savedCount,
+                                savedCount: dayManager.saved.count,
                                 streak: nil,
                                 bestStreak: nil
                             )
@@ -82,9 +80,14 @@ struct FactDetailView: View {
                 .padding()
             }
         }
-        // ✅ SINGLE source of truth for reads + promotions
+        // Single source of truth for reads, streaks and promotions
         .onAppear {
-            dayManager.markRead(fact, prefs: prefs)
+            if dayManager.markRead(fact, prefs: prefs) {
+                streak.recordRead()
+                achievements.checkAll(savedCount: dayManager.saved.count,
+                                      streak: streak.currentStreak,
+                                      bestStreak: streak.bestStreak)
+            }
         }
         .toolbarBackground(theme.current.background, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)

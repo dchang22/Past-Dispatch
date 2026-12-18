@@ -15,41 +15,8 @@ struct TodayView: View {
     @State private var promoFull = ""
     @State private var promoTitleOnly = ""
 
-    // MARK: - Rank system
-    enum RankStyle { case prefix, suffix }
-    struct Rank { let title: String; let style: RankStyle }
-
-    private let rankLadder: [Rank] = [
-        Rank(title: "Cadet", style: .prefix),
-        Rank(title: "Private", style: .prefix),
-        Rank(title: "Corporal", style: .prefix),
-        Rank(title: "Lieutenant", style: .prefix),
-        Rank(title: "Captain", style: .prefix),
-
-        Rank(title: "Archivist", style: .suffix),
-        Rank(title: "Chronicler", style: .suffix),
-        Rank(title: "Antiquarian", style: .suffix),
-        Rank(title: "Curator", style: .suffix),
-        Rank(title: "Annalist", style: .suffix),
-        Rank(title: "Tacitean", style: .suffix),
-        Rank(title: "Plinian", style: .suffix),
-        Rank(title: "Strategist", style: .suffix),
-        Rank(title: "Historian", style: .suffix),
-        Rank(title: "Custodian", style: .suffix),
-        Rank(title: "Gibbonian", style: .suffix),
-        Rank(title: "Scholar", style: .suffix),
-        Rank(title: "Herodotean", style: .suffix),
-        Rank(title: "Keeper", style: .suffix),
-        Rank(title: "Buff", style: .suffix)
-    ]
-
-    // ✅ SINGLE source of truth for rank math
     private var rankProgress: RankProgress {
-        RankProgress(
-            userName: prefs.username.isEmpty ? "You" : prefs.username,
-            totalReads: prefs.factsReadTotal,
-            ladder: rankLadder
-        )
+        RankProgress(userName: prefs.username, totalReads: prefs.factsReadTotal)
     }
 
     var body: some View {
@@ -69,7 +36,7 @@ struct TodayView: View {
                             Text("🔥").font(.title2)
 
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Day \(max(1, streak.streakCount))")
+                                Text(streakLabel)
                                     .font(.headline)
                                 Text("Best \(streak.bestStreak)")
                                     .font(.caption)
@@ -149,25 +116,30 @@ struct TodayView: View {
                         newRankTitleOnly: promoTitleOnly
                     ) {
                         showPromotion = false
+                        // The reader has seen this promotion; don't show it again.
+                        if !prefs.pendingRankTitle.isEmpty {
+                            prefs.lastRankTitle = prefs.pendingRankTitle
+                        }
+                        prefs.pendingRankTitle = ""
+                        prefs.pendingRankFull = ""
                     }
                     .zIndex(999)
                 }
             }
             .navigationTitle("History Bits")
+            #if DEBUG
             .toolbar {
-                NavigationLink(destination: SettingsView()) {
-                    Image(systemName: "gearshape")
-                }
-
-                #if DEBUG
                 Button("Test Promotion") {
                     promoFull = rankProgress.fullTitle
                     promoTitleOnly = rankProgress.titleOnly
                     showPromotion = true
                 }
-                #endif
             }
+            #endif
         }
+        // Show a promotion earned while reading, once the reader is back on this screen.
+        .onAppear(perform: showPendingPromotionIfNeeded)
+        .onChange(of: prefs.pendingRankTitle) { _ in showPendingPromotionIfNeeded() }
         .task {
             guard dayManager.todayFacts.isEmpty else { return }
             isLoading = true
@@ -176,30 +148,16 @@ struct TodayView: View {
             isLoading = false
         }
     }
-}
 
-// MARK: - Rank helper (compiler-safe)
-struct RankProgress {
-    let userName: String
-    let fullTitle: String
-    let titleOnly: String
+    private var streakLabel: String {
+        let days = streak.currentStreak
+        return days == 1 ? "1-day streak" : "\(days)-day streak"
+    }
 
-    init(userName: String, totalReads: Int, ladder: [TodayView.Rank]) {
-        let safeReads = max(0, totalReads)
-        let rankIndex = min(safeReads / 10, ladder.count - 1)
-        let stars = min(3, max(1, (safeReads % 10) / 3 + 1))
-
-        let rank = ladder[rankIndex]
-        let starString = String(repeating: "★", count: stars)
-
-        switch rank.style {
-        case .prefix:
-            self.fullTitle = "\(rank.title) \(userName) \(starString)"
-        case .suffix:
-            self.fullTitle = "\(userName) the \(rank.title) \(starString)"
-        }
-
-        self.titleOnly = rank.title
-        self.userName = userName
+    private func showPendingPromotionIfNeeded() {
+        guard !showPromotion, !prefs.pendingRankTitle.isEmpty else { return }
+        promoFull = prefs.pendingRankFull
+        promoTitleOnly = prefs.pendingRankTitle
+        showPromotion = true
     }
 }

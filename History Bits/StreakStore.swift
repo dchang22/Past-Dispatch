@@ -1,46 +1,54 @@
 import Foundation
 import Combine
 
+/// Tracks reading streaks: consecutive days on which the reader opened at least one fact.
+/// (Opening the app without reading no longer counts.)
 @MainActor
 final class StreakStore: ObservableObject {
     @Published private(set) var streakCount: Int
     @Published private(set) var bestStreak: Int
-    @Published private(set) var lastOpenedDate: Date?
+    @Published private(set) var lastReadDate: Date?
 
     private let calendar = Calendar.current
     private let kStreakCount = "hb.streak.count"
     private let kBestStreak  = "hb.streak.best"
-    private let kLastOpen    = "hb.streak.lastOpen"
+    private let kLastRead    = "hb.streak.lastOpen"   // key kept from the earlier version
 
     init() {
         let d = UserDefaults.standard
-        self.streakCount   = d.integer(forKey: kStreakCount)
-        self.bestStreak    = d.integer(forKey: kBestStreak)
-        self.lastOpenedDate = d.object(forKey: kLastOpen) as? Date
+        self.streakCount  = d.integer(forKey: kStreakCount)
+        self.bestStreak   = d.integer(forKey: kBestStreak)
+        self.lastReadDate = d.object(forKey: kLastRead) as? Date
     }
 
-    func bumpOnLaunch() {
+    /// The streak as it stands right now: 0 if the reader missed a full day.
+    var currentStreak: Int {
+        guard let last = lastReadDate else { return 0 }
+        if calendar.isDateInToday(last) || calendar.isDateInYesterday(last) {
+            return streakCount
+        }
+        return 0
+    }
+
+    /// Whether the reader has already read something today.
+    var hasReadToday: Bool {
+        guard let last = lastReadDate else { return false }
+        return calendar.isDateInToday(last)
+    }
+
+    /// Call when the reader opens one of today's facts. Safe to call many times a day.
+    func recordRead() {
         let today = Date()
-        defer {
-            lastOpenedDate = today
-            UserDefaults.standard.set(today, forKey: kLastOpen)
-        }
 
-        guard let last = lastOpenedDate else {
+        if let last = lastReadDate {
+            if calendar.isDateInToday(last) { return } // already counted today
+            setStreak(calendar.isDateInYesterday(last) ? streakCount + 1 : 1)
+        } else {
             setStreak(1)
-            return
         }
 
-        if calendar.isDateInToday(last) { return } // already counted today
-
-        if let diff = calendar.dateComponents([.day], from: calendar.startOfDay(for: last),
-                                              to: calendar.startOfDay(for: today)).day {
-            if diff == 1 {
-                setStreak(streakCount + 1)
-            } else if diff > 1 {
-                setStreak(1)
-            }
-        }
+        lastReadDate = today
+        UserDefaults.standard.set(today, forKey: kLastRead)
     }
 
     private func setStreak(_ value: Int) {
@@ -50,17 +58,4 @@ final class StreakStore: ObservableObject {
         d.set(streakCount, forKey: kStreakCount)
         d.set(bestStreak,  forKey: kBestStreak)
     }
-
-    func reset() {
-        setStreak(1)
-        lastOpenedDate = Date()
-        UserDefaults.standard.set(lastOpenedDate!, forKey: kLastOpen)
-    }
 }
-
-//  StreakStore.swift
-//  History Bits
-//
-//  Created by Diego Chang on 11/7/25.
-//
-

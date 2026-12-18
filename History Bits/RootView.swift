@@ -2,7 +2,20 @@ import SwiftUI
 
 struct RootView: View {
     @StateObject private var theme = ThemeManager.shared
+    @EnvironmentObject var prefs: PreferencesStore
+    @EnvironmentObject var streak: StreakStore
+    @EnvironmentObject var achievements: AchievementStore
+    @EnvironmentObject var dayManager: DailyFactsManager
+
     @State private var showSplash = true
+
+    /// Show the welcome screen until the reader has finished it once.
+    private var showOnboarding: Binding<Bool> {
+        Binding(
+            get: { !showSplash && !prefs.hasCompletedOnboarding },
+            set: { _ in } // OnboardingView sets hasCompletedOnboarding when finished
+        )
+    }
 
     var body: some View {
         ZStack {
@@ -30,6 +43,15 @@ struct RootView: View {
                 .zIndex(10)
                 .allowsHitTesting(false)
             }
+        }
+        .fullScreenCover(isPresented: showOnboarding) {
+            OnboardingView()
+                .environmentObject(theme)
+                .environmentObject(prefs)
+                .environmentObject(streak)
+                .environmentObject(achievements)
+                .environmentObject(NotificationManager.shared)
+                .interactiveDismissDisabled()
         }
     }
 }

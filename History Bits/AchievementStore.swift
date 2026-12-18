@@ -2,53 +2,58 @@ import Foundation
 import Combine
 
 struct Achievement: Identifiable, Hashable {
-    let id = UUID()
+    var id: String { title }
     let title: String
     let detail: String
     var unlocked: Bool
 }
 
+/// Achievements stay unlocked once earned (e.g. un-saving a fact won't take "Historian" away).
 @MainActor
 final class AchievementStore: ObservableObject {
-    @Published var achievements: [Achievement] = []
+    @Published private(set) var achievements: [Achievement] = []
 
     private let kSharedOnce = "hb.ach.sharedOnce"
+    private let kUnlocked   = "hb.ach.unlocked"
+
+    private var unlocked: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: kUnlocked) ?? []) }
+        set { UserDefaults.standard.set(Array(newValue), forKey: kUnlocked) }
+    }
 
     init() {
-        achievements = [
-            Achievement(title: "Scholar",   detail: "Read 5 days in a row", unlocked: false),
-            Achievement(title: "Historian", detail: "Save 10 facts",        unlocked: false),
-            Achievement(title: "Messenger", detail: "Share a fact",         unlocked: UserDefaults.standard.bool(forKey: kSharedOnce)),
-            Achievement(title: "Marathon",  detail: "Best streak ≥ 30",     unlocked: false)
-        ]
+        if UserDefaults.standard.bool(forKey: kSharedOnce) {
+            unlocked.insert("Messenger")
+        }
+        rebuild()
     }
 
     func markSharedOnce() {
         UserDefaults.standard.set(true, forKey: kSharedOnce)
-        checkAll(savedCount: nil, streak: nil, bestStreak: nil)
+        unlock("Messenger")
     }
 
+    /// Pass whatever values are known; nil values are skipped.
     func checkAll(savedCount: Int?, streak: Int?, bestStreak: Int?) {
-        var updated = achievements
+        if let s = streak, s >= 5 { unlock("Scholar") }
+        if let b = bestStreak, b >= 5 { unlock("Scholar") }
+        if let b = bestStreak, b >= 30 { unlock("Marathon") }
+        if let sv = savedCount, sv >= 10 { unlock("Historian") }
+    }
 
-        func set(_ name: String, _ isOn: Bool) {
-            if let i = updated.firstIndex(where: { $0.title == name }) {
-                updated[i].unlocked = isOn
-            }
-        }
+    private func unlock(_ title: String) {
+        guard !unlocked.contains(title) else { return }
+        unlocked.insert(title)
+        rebuild()
+    }
 
-        if let s = streak { set("Scholar", s >= 5) }
-        if let b = bestStreak { set("Marathon", b >= 30) }
-        if let sv = savedCount { set("Historian", sv >= 10) }
-        set("Messenger", UserDefaults.standard.bool(forKey: kSharedOnce))
-
-        achievements = updated
+    private func rebuild() {
+        let done = unlocked
+        achievements = [
+            Achievement(title: "Scholar",   detail: "Read 5 days in a row", unlocked: done.contains("Scholar")),
+            Achievement(title: "Historian", detail: "Save 10 facts",        unlocked: done.contains("Historian")),
+            Achievement(title: "Messenger", detail: "Share a fact",         unlocked: done.contains("Messenger")),
+            Achievement(title: "Marathon",  detail: "Read 30 days in a row", unlocked: done.contains("Marathon"))
+        ]
     }
 }
-//
-//  AchievementStore.swift
-//  History Bits
-//
-//  Created by Diego Chang on 11/7/25.
-//
-

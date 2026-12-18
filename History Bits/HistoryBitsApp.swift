@@ -6,24 +6,31 @@ struct HistoryBitsApp: App {
     @StateObject private var prefs = PreferencesStore()
     @StateObject private var achievements = AchievementStore()
     @StateObject private var factStore = FactStore()
-    @StateObject private var dayManager = DailyFactsManager()   // ← must exist
+    @StateObject private var dayManager = DailyFactsManager()
+
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                // ↓↓↓ these lines “inject” the objects so any child view can use @EnvironmentObject
+                // Make the shared stores available to every screen via @EnvironmentObject.
                 .environmentObject(streakStore)
                 .environmentObject(prefs)
                 .environmentObject(achievements)
                 .environmentObject(NotificationManager.shared)
-                .environmentObject(factStore)                     // ← FactStore injected
-                .environmentObject(dayManager)                    // ← DailyFactsManager injected
+                .environmentObject(factStore)
+                .environmentObject(dayManager)
                 .onAppear {
-                    streakStore.bumpOnLaunch()
-                    achievements.checkAll(savedCount: prefs.savedCount,
-                                          streak: streakStore.streakCount,
+                    achievements.checkAll(savedCount: dayManager.saved.count,
+                                          streak: streakStore.currentStreak,
                                           bestStreak: streakStore.bestStreak)
                 }
+        }
+        .onChange(of: scenePhase) { phase in
+            // If the app was left open overnight, load the new day's facts when it comes back.
+            if phase == .active {
+                dayManager.refreshForTodayIfNeeded()
+            }
         }
     }
 }

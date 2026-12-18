@@ -19,11 +19,11 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         let h = max(0, min(23, hour)) // clamp to 0...23
 
         if h >= 0 && h < 11 {
-            return "Just some knowledge with your morning coffee "
+            return "Just some knowledge with your morning coffee ☕️"
         } else if h >= 11 && h < 17 {
-            return "Take a break from work and learn something new "
+            return "Take a break from work and learn something new 🧠"
         } else {
-            return "Unwind from a long day with a quick history bit "
+            return "Unwind from a long day with a quick history bit 🌙"
         }
     }
 
@@ -72,12 +72,15 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
     }
 
     // MARK: - Scheduling
-    func scheduleDaily(hour: Int, minute: Int, body: String) async {
+    /// Schedules the repeating daily reminder, replacing any earlier one.
+    /// If no body is given, the text matches the time of day.
+    func scheduleDaily(hour: Int, minute: Int, body: String? = nil) async {
         cancelAll()
+        let text = body ?? blurbForTime(hour: hour, minute: minute)
 
         let content = UNMutableNotificationContent()
         content.title = "History Bits"
-        content.body = body
+        content.body = text
         content.sound = .default
 
         var comps = DateComponents()

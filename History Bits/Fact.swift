@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 struct Fact: Identifiable, Codable, Hashable {
     let id: UUID
@@ -7,8 +8,8 @@ struct Fact: Identifiable, Codable, Hashable {
     let tags: [String]?        // categories shown as a chip
     let sourceURL: URL?
 
-    init(id: UUID = UUID(), title: String, body: String, tags: [String]? = nil, sourceURL: URL? = nil) {
-        self.id = id
+    init(id: UUID? = nil, title: String, body: String, tags: [String]? = nil, sourceURL: URL? = nil) {
+        self.id = id ?? Fact.stableID(for: title)
         self.title = title
         self.body = body
         self.tags = tags
@@ -21,17 +22,21 @@ struct Fact: Identifiable, Codable, Hashable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
 
-        // id can be UUID, UUID-as-string, or absent
+        let title = try c.decode(String.self, forKey: .title)
+
+        // id can be UUID, UUID-as-string, or absent.
+        // When absent, derive it from the title so the same fact keeps the same id on every launch
+        // (otherwise saved facts and read history are lost whenever the app restarts).
         if let uuid = try? c.decode(UUID.self, forKey: .id) {
             self.id = uuid
         } else if let idString = try? c.decode(String.self, forKey: .id),
                   let uuid = UUID(uuidString: idString) {
             self.id = uuid
         } else {
-            self.id = UUID()
+            self.id = Fact.stableID(for: title)
         }
 
-        self.title = try c.decode(String.self, forKey: .title)
+        self.title = title
         self.body = try c.decode(String.self, forKey: .body)
         self.tags = try? c.decode([String].self, forKey: .tags)
 
@@ -43,5 +48,16 @@ struct Fact: Identifiable, Codable, Hashable {
         } else {
             self.sourceURL = nil
         }
+    }
+
+    /// A UUID that is always the same for the same title.
+    static func stableID(for title: String) -> UUID {
+        let normalized = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let digest = SHA256.hash(data: Data(normalized.utf8))
+        var bytes = Array(digest.prefix(16))
+        bytes[6] = (bytes[6] & 0x0F) | 0x50   // version 5 style
+        bytes[8] = (bytes[8] & 0x3F) | 0x80   // RFC 4122 variant
+        return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+                           bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
     }
 }

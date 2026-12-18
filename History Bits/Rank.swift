@@ -1,5 +1,6 @@
-//import Foundation
+import Foundation
 
+/// How a rank title combines with the reader's name.
 enum RankStyle {
     case prefix   // "Private Joeson"
     case suffix   // "Joeson the Herodotean"
@@ -9,6 +10,8 @@ struct Rank {
     let title: String
     let style: RankStyle
 }
+
+/// The one and only rank ladder. A reader moves up one rank every 10 facts read.
 let rankLadder: [Rank] = [
     // Military (prefix)
     Rank(title: "Cadet", style: .prefix),
@@ -35,9 +38,33 @@ let rankLadder: [Rank] = [
     Rank(title: "Buff", style: .suffix)
 ]
 
-//  Rank.swift
-//  History Bits
-//
-//  Created by Diego Chang on 12/24/25.
-//
+/// All rank math in one place: which rank, how many stars, and the display title.
+struct RankProgress {
+    static let readsPerRank = 10
 
+    let userName: String
+    let fullTitle: String
+    let titleOnly: String
+
+    init(userName: String, totalReads: Int, ladder: [Rank] = rankLadder) {
+        let trimmed = userName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = trimmed.isEmpty ? "You" : trimmed
+
+        let safeReads = max(0, totalReads)
+        let rankIndex = min(safeReads / Self.readsPerRank, ladder.count - 1)
+        let stars = min(3, max(1, (safeReads % Self.readsPerRank) / 3 + 1))
+
+        let rank = ladder[rankIndex]
+        let starString = String(repeating: "★", count: stars)
+
+        switch rank.style {
+        case .prefix:
+            self.fullTitle = "\(rank.title) \(name) \(starString)"
+        case .suffix:
+            self.fullTitle = "\(name) the \(rank.title) \(starString)"
+        }
+
+        self.titleOnly = rank.title
+        self.userName = name
+    }
+}
