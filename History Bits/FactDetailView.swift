@@ -1,44 +1,98 @@
-//
-//  FactDetailView 2.swift
-//  History Bits
-//
-//  Created by Diego Chang on 10/16/25.
-//
-
-
 import SwiftUI
 
-struct FactDetailView: View, Identifiable {
-    let id = UUID()
+struct FactDetailView: View {
     let fact: Fact
-    @Environment(\.dismiss) private var dismiss
-
-    private var shareText: String {
-        var s = "\(fact.title)\n\n\(fact.body)"
-        if let url = fact.sourceURL { s += "\n\n\(url.absoluteString)" }
-        return s
-    }
+    @EnvironmentObject var dayManager: DailyFactsManager
+    @EnvironmentObject var prefs: PreferencesStore
+    @EnvironmentObject var achievements: AchievementStore
+    @EnvironmentObject var theme: ThemeManager
 
     var body: some View {
-        NavigationStack {
+        ZStack {
+            // Full-screen background (fixes side white bars)
+            theme.current.background.ignoresSafeArea()
+
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(fact.title).font(.title2).bold()
-                    Text(fact.body).font(.body)
-                    if let url = fact.sourceURL {
-                        Link(destination: url) { Label("Source", systemImage: "arrow.up.right.square") }
+
+                    Text(fact.title)
+                        .font(.title)
+                        .bold()
+                        .foregroundColor(theme.current.textPrimary)
+
+                    Text(fact.body)
+                        .font(.body)
+                        .foregroundColor(theme.current.textPrimary)
+
+                    // Source link (only real http/https)
+                    if let url = fact.sourceURL,
+                       let scheme = url.scheme?.lowercased(),
+                       scheme == "http" || scheme == "https" {
+
+                        Link(destination: url) {
+                            HStack(spacing: 10) {
+                                Image(systemName: "link")
+                                Text("Source")
+                                    .font(.subheadline)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption)
+                                    .foregroundColor(theme.current.textSecondary)
+                            }
+                            .foregroundColor(theme.current.textPrimary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity)
+                            .background(theme.current.card)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                        .tint(theme.current.accent)
                     }
+
+                    HStack(spacing: 12) {
+                        Button {
+                            dayManager.toggleSaved(fact)
+                            if dayManager.isSaved(fact) {
+                                prefs.incrementSavedCount()
+                            }
+                            achievements.checkAll(
+                                savedCount: prefs.savedCount,
+                                streak: nil,
+                                bestStreak: nil
+                            )
+                        } label: {
+                            Label(
+                                dayManager.isSaved(fact) ? "Saved" : "Save",
+                                systemImage: dayManager.isSaved(fact) ? "bookmark.fill" : "bookmark"
+                            )
+                        }
+
+                        ShareLink(items: [shareText]) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                        }
+                        .simultaneousGesture(
+                            TapGesture().onEnded {
+                                achievements.markSharedOnce()
+                            }
+                        )
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
             }
-            .navigationTitle("Fun Fact")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    ShareLink(item: shareText) { Label("Share", systemImage: "square.and.arrow.up") }
-                }
-                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
-            }
         }
-        .presentationDetents([.medium, .large])
+        // ✅ SINGLE source of truth for reads + promotions
+        .onAppear {
+            dayManager.markRead(fact, prefs: prefs)
+        }
+        .toolbarBackground(theme.current.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .navigationTitle("Fact")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var shareText: String {
+        "History Bits — \(fact.title)\n\(fact.body)"
     }
 }

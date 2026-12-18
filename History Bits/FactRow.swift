@@ -1,56 +1,40 @@
-//
-//  FactRow 2.swift
-//  History Bits
-//
-//  Created by Diego Chang on 10/16/25.
-//
-
-
 import SwiftUI
 
 struct FactRow: View {
-    @EnvironmentObject var dayManager: DailyFactsManager
     let fact: Fact
-    let action: () -> Void
-
-    private var category: String { (fact.tags?.first) ?? "General" }
-    private var opened: Bool { dayManager.unlocked.contains(fact.id) }
+    let onTap: () -> Void
+    @EnvironmentObject var theme: ThemeManager
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(category)
-                    .font(.caption).bold()
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(.ultraThinMaterial)
-                    .clipShape(Capsule())
-                Spacer()
-                if opened {
-                    Label("Opened", systemImage: "checkmark.circle.fill")
-                        .font(.caption)
-                }
-            }
+        VStack(alignment: .leading, spacing: 6) {
+            Text((fact.tags ?? []).joined(separator: " • "))
+                .font(.caption)
+                .foregroundColor(theme.current.accent)
+                .padding(.bottom, 2)
+
             Text(fact.title)
                 .font(.headline)
-                .onTapGesture { action() }
+                .foregroundColor(theme.current.textPrimary) // white in dark theme
+
+            Text(fact.body)
+                .font(.subheadline)
+                .foregroundColor(theme.current.textSecondary)
+                .lineLimit(2)
 
             HStack {
-                Button(action: action) {
-                    Label(opened ? "Read again" : "Read more", systemImage: "book")
-                }
-                .disabled(!opened && dayManager.readsRemaining == 0)
-
                 Spacer()
-
-                Button(action: { dayManager.toggleSaved(fact) }) {
-                    Label(dayManager.saved.contains(fact.id) ? "Saved" : "Save",
-                          systemImage: dayManager.saved.contains(fact.id) ? "bookmark.fill" : "bookmark")
+                Button(action: onTap) {
+                    Text("Read more")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundColor(theme.current.accent)
                 }
-                .buttonStyle(.borderless)
             }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 6)
+        .padding()
+        .background(theme.current.card)
+        .cornerRadius(16)
+        .shadow(color: Color.black.opacity(theme.current.shadowOpacity),
+                radius: 8, x: 0, y: 4)
+        .onTapGesture(perform: onTap)
     }
 }

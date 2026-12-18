@@ -1,125 +1,198 @@
-//
-//  DailyFactsManager 2.swift
-//  History Bits
-//
-//  Created by Diego Chang on 10/16/25.
-//
-
-
 import Foundation
 import Combine
 
 @MainActor
 final class DailyFactsManager: ObservableObject {
     @Published private(set) var todayFacts: [Fact] = []
-    @Published private(set) var readsRemaining: Int = 5        // 5 opens/day
+
+    // ✅ read tracking (no restrictions)
+    @Published private(set) var readToday: Set<UUID> = []
+
     @Published private(set) var saved: Set<UUID> = []
-    @Published private(set) var unlocked: Set<UUID> = []       // facts opened today
 
     private var allFacts: [Fact] = []
-    private let todayLimit = 5
+    private let dailyFactsCount = 10
+    private let todayKey = "hb_today_key"
 
+    // persistence keys
+    private let savedKey = "hb_saved_ids"
+
+    // no-repeat system
+    private let shownKey = "hb_shown_fact_ids"
+    private var shown: Set<UUID> = []
+
+    // persistence key for read-today set
+    private let readTodayKey = "hb_read_today_ids"
+
+    // MARK: - Rank system (same ladder + rules as TodayView)
+    enum RankStyle { case prefix, suffix }
+    struct Rank { let title: String; let style: RankStyle }
+
+    private let rankLadder: [Rank] = [
+        // Military (prefix)
+        Rank(title: "Cadet", style: .prefix),
+        Rank(title: "Private", style: .prefix),
+        Rank(title: "Corporal", style: .prefix),
+        Rank(title: "Lieutenant", style: .prefix),
+        Rank(title: "Captain", style: .prefix),
+
+        // Academic / historical (suffix)
+        Rank(title: "Archivist", style: .suffix),
+        Rank(title: "Chronicler", style: .suffix),
+        Rank(title: "Antiquarian", style: .suffix),
+        Rank(title: "Curator", style: .suffix),
+        Rank(title: "Annalist", style: .suffix),
+        Rank(title: "Tacitean", style: .suffix),
+        Rank(title: "Plinian", style: .suffix),
+        Rank(title: "Strategist", style: .suffix),
+        Rank(title: "Historian", style: .suffix),
+        Rank(title: "Custodian", style: .suffix),
+        Rank(title: "Gibbonian", style: .suffix),
+        Rank(title: "Scholar", style: .suffix),
+        Rank(title: "Herodotean", style: .suffix),
+        Rank(title: "Keeper", style: .suffix),
+        Rank(title: "Buff", style: .suffix)
+    ]
+
+    private func titleOnly(rankIndex: Int) -> String {
+        let safe = min(max(rankIndex, 0), rankLadder.count - 1)
+        return rankLadder[safe].title
+    }
+
+    private func formattedRank(userName: String, rankIndex: Int, stars: Int) -> String {
+        let safeIndex = min(max(rankIndex, 0), rankLadder.count - 1)
+        let rank = rankLadder[safeIndex]
+        let starString = String(repeating: "★", count: max(1, min(3, stars)))
+
+        switch rank.style {
+        case .prefix:
+            return "\(rank.title) \(userName) \(starString)"
+        case .suffix:
+            return "\(userName) the \(rank.title) \(starString)"
+        }
+    }
+
+    // computed list for SavedView
+    var savedFacts: [Fact] {
+        allFacts.filter { saved.contains($0.id) }
+    }
+
+    func isSaved(_ fact: Fact) -> Bool {
+        saved.contains(fact.id)
+    }
+
+    // helpers for UI
+    var readTodayCount: Int { readToday.count }
+    var dailyTotal: Int { todayFacts.count }
+    var hasReadAllToday: Bool { dailyTotal > 0 && readTodayCount >= dailyTotal }
+
+    func hasRead(_ fact: Fact) -> Bool {
+        readToday.contains(fact.id)
+    }
+
+    // ✅ NEW: call this when opening a fact (this version also updates total reads + promotion)
+    func markRead(_ fact: Fact, prefs: PreferencesStore) {
+        guard todayFacts.contains(where: { $0.id == fact.id }) else { return }
+
+        // Only count once per day per fact
+        let inserted = readToday.insert(fact.id).inserted
+        if inserted {
+            persistReadToday()
+
+            // ✅ increment all-time reads
+            prefs.incrementFactsReadTotal()
+
+            // ✅ compute new title/rank from TOTAL reads
+            let total = max(0, prefs.factsReadTotal)
+            let rankIndex = min(total / 10, rankLadder.count - 1)
+            let newTitle = titleOnly(rankIndex: rankIndex)
+
+            // Only show promo when TITLE changes (stars don’t trigger it)
+            if newTitle != prefs.lastRankTitle {
+                let trimmed = prefs.username.trimmingCharacters(in: .whitespacesAndNewlines)
+                let userName = trimmed.isEmpty ? "You" : trimmed
+                let stars = min(3, max(1, (total % 10) / 3 + 1))
+
+                prefs.pendingRankTitle = newTitle
+                prefs.pendingRankFull = formattedRank(userName: userName, rankIndex: rankIndex, stars: stars)
+
+                // Do NOT update lastRankTitle here; TodayView clears pending + sets lastRankTitle after the banner dismisses.
+            }
+        }
+    }
+
+    // ✅ Keep your old signature too (so nothing else breaks)
+    func markRead(_ fact: Fact) {
+        guard todayFacts.contains(where: { $0.id == fact.id }) else { return }
+        if readToday.insert(fact.id).inserted {
+            persistReadToday()
+        }
+    }
+
+    // Load facts + restore persisted state
     func initializeIfNeeded(with facts: [Fact]) async {
         self.allFacts = facts
-        refreshForTodayIfNeeded()
-        loadSaved()
-        loadUnlocked()
+        restorePersistedState()
+        refreshForTodayIfNeeded(force: true)
     }
 
     func refreshForTodayIfNeeded(force: Bool = false) {
-        let key = Self.todayKey(date: Date())
-        let storedKey = UserDefaults.standard.string(forKey: HBKeys.todayDateKey)
-        if storedKey != key || force {
-            UserDefaults.standard.set(key, forKey: HBKeys.todayDateKey)
-            UserDefaults.standard.set(0, forKey: HBKeys.dailyReadCount)
-            readsRemaining = todayLimit
-            unlocked = []
-            UserDefaults.standard.set([], forKey: HBKeys.unlockedTodayIDs)
-            selectTodayFacts()
-        } else {
-            let used = UserDefaults.standard.integer(forKey: HBKeys.dailyReadCount)
-            readsRemaining = max(0, todayLimit - used)
-            restoreTodayFacts()
-        }
-    }
+        let savedDate = UserDefaults.standard.string(forKey: todayKey)
+        let today = DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .none)
 
-    /// Open a fact. If already unlocked today, doesn't consume another read.
-    @discardableResult
-    func open(_ fact: Fact) -> Bool {
-        if unlocked.contains(fact.id) { return true }
-        guard readsRemaining > 0 else { return false }
-        let used = UserDefaults.standard.integer(forKey: HBKeys.dailyReadCount) + 1
-        UserDefaults.standard.set(used, forKey: HBKeys.dailyReadCount)
-        readsRemaining = max(0, todayLimit - used)
-        unlocked.insert(fact.id)
-        UserDefaults.standard.set(Array(unlocked).map { $0.uuidString }, forKey: HBKeys.unlockedTodayIDs)
-        return true
+        if force || savedDate != today {
+            // pick today's facts with no repeats until pool is exhausted
+            let unseen = allFacts.filter { !shown.contains($0.id) }
+            let source = unseen.count >= dailyFactsCount ? unseen : allFacts
+
+            let selection = Array(source.shuffled().prefix(dailyFactsCount))
+            todayFacts = selection
+
+            selection.forEach { shown.insert($0.id) }
+            persistShown()
+
+            // reset daily read tracking
+            readToday.removeAll()
+            persistReadToday()
+
+            UserDefaults.standard.set(today, forKey: todayKey)
+        }
     }
 
     func toggleSaved(_ fact: Fact) {
-        var set = saved
-        if set.contains(fact.id) { set.remove(fact.id) } else { set.insert(fact.id) }
-        saved = set
-        UserDefaults.standard.set(Array(set).map { $0.uuidString }, forKey: HBKeys.savedIDs)
-    }
-
-    private func loadSaved() {
-        let ids = UserDefaults.standard.stringArray(forKey: HBKeys.savedIDs) ?? []
-        saved = Set(ids.compactMap { UUID(uuidString: $0) })
-    }
-
-    private func loadUnlocked() {
-        let ids = UserDefaults.standard.stringArray(forKey: HBKeys.unlockedTodayIDs) ?? []
-        unlocked = Set(ids.compactMap { UUID(uuidString: $0) })
-    }
-
-    private func selectTodayFacts() {
-        let recent = Self.getRecentSet()
-        let pool = allFacts.filter { !recent.contains($0.id) }
-        var selection: [Fact] = []
-        if pool.count >= todayLimit {
-            selection = Array(pool.shuffled().prefix(todayLimit))
+        if saved.contains(fact.id) {
+            saved.remove(fact.id)
         } else {
-            selection = pool.shuffled()
-            let remaining = todayLimit - selection.count
-            let remainder = allFacts.filter { recent.contains($0.id) }.shuffled().prefix(remaining)
-            selection.append(contentsOf: remainder)
+            saved.insert(fact.id)
         }
-        todayFacts = selection
-        UserDefaults.standard.set(selection.map { $0.id.uuidString }, forKey: HBKeys.todayIDs)
-
-        // reset unlocked set for the new day
-        unlocked = []
-        UserDefaults.standard.set([], forKey: HBKeys.unlockedTodayIDs)
-
-        var newRecent = Array(recent)
-        newRecent.append(contentsOf: selection.map { $0.id })
-        let maxRecent = 14 * todayLimit
-        if newRecent.count > maxRecent { newRecent = Array(newRecent.suffix(maxRecent)) }
-        Self.setRecentSet(Set(newRecent))
+        persistSaved()
     }
 
-    private func restoreTodayFacts() {
-        let idStrings = UserDefaults.standard.stringArray(forKey: HBKeys.todayIDs) ?? []
-        let idSet = Set(idStrings.compactMap { UUID(uuidString: $0) })
-        todayFacts = allFacts.filter { idSet.contains($0.id) }
-        if todayFacts.isEmpty || todayFacts.count != idSet.count {
-            selectTodayFacts()
+    // MARK: - persistence
+    private func restorePersistedState() {
+        if let savedData = UserDefaults.standard.array(forKey: savedKey) as? [String] {
+            self.saved = Set(savedData.compactMap { UUID(uuidString: $0) })
+        }
+        if let shownData = UserDefaults.standard.array(forKey: shownKey) as? [String] {
+            self.shown = Set(shownData.compactMap { UUID(uuidString: $0) })
+        }
+        if let readData = UserDefaults.standard.array(forKey: readTodayKey) as? [String] {
+            self.readToday = Set(readData.compactMap { UUID(uuidString: $0) })
         }
     }
 
-    // helpers
-    private static func todayKey(date: Date) -> String {
-        let fmt = DateFormatter()
-        fmt.calendar = Calendar(identifier: .gregorian)
-        fmt.dateFormat = "yyyy-MM-dd"
-        return fmt.string(from: date)
+    private func persistSaved() {
+        let ids = saved.map { $0.uuidString }
+        UserDefaults.standard.set(ids, forKey: savedKey)
     }
-    private static func getRecentSet() -> Set<UUID> {
-        let ids = UserDefaults.standard.stringArray(forKey: HBKeys.recentIDs) ?? []
-        return Set(ids.compactMap { UUID(uuidString: $0) })
+
+    private func persistShown() {
+        let ids = shown.map { $0.uuidString }
+        UserDefaults.standard.set(ids, forKey: shownKey)
     }
-    private static func setRecentSet(_ set: Set<UUID>) {
-        UserDefaults.standard.set(Array(set).map { $0.uuidString }, forKey: HBKeys.recentIDs)
+
+    private func persistReadToday() {
+        let ids = readToday.map { $0.uuidString }
+        UserDefaults.standard.set(ids, forKey: readTodayKey)
     }
 }
