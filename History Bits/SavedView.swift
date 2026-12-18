@@ -27,7 +27,7 @@ struct SavedView: View {
                                 Text("Nothing clipped yet.")
                                     .font(.system(.title3, design: .serif).italic())
                                     .foregroundColor(theme.current.textPrimary)
-                                Text("Tap Save on any story to keep it here.")
+                                Text("Tap Save on any brief to keep it here.")
                                     .font(Typo.meta)
                                     .foregroundColor(theme.current.textSecondary)
                             }

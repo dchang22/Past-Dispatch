@@ -103,7 +103,7 @@ struct TodayView: View {
             HStack {
                 Text(EditionDate.long())
                 Spacer()
-                Text("No. \(editionNumber)")
+                Text("DISPATCH NO. \(editionNumber)")
             }
             .font(Typo.meta)
             .tracking(0.8)
@@ -127,7 +127,7 @@ struct TodayView: View {
                 Text("·")
                 Text(streakLabel)
                 Spacer()
-                Text("\(dayManager.readTodayCount) of \(dayManager.dailyTotal) read")
+                Text("\(dayManager.readTodayCount) of \(dayManager.dailyTotal) briefs read")
             }
             .font(Typo.meta)
             .foregroundColor(theme.current.textSecondary)
@@ -146,11 +146,11 @@ struct TodayView: View {
             Text("✦")
                 .foregroundColor(theme.current.accent)
             Text(dayManager.hasReadAllToday
-                 ? "You’ve read the whole edition."
-                 : "End of today’s edition")
+                 ? "You’ve read today’s Dispatch."
+                 : "End of today’s Dispatch")
                 .font(.system(.body, design: .serif).italic())
                 .foregroundColor(theme.current.textPrimary)
-            Text("The next edition arrives tomorrow morning.")
+            Text("The next Dispatch arrives tomorrow morning.")
                 .font(Typo.meta)
                 .foregroundColor(theme.current.textSecondary)
 

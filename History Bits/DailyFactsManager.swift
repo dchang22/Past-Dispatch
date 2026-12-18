@@ -1,7 +1,7 @@
 import Foundation
 import Combine
 
-/// Picks the day's facts and remembers what was read and saved.
+/// Builds today's **Dispatch** (10 briefs) and remembers which briefs were read and saved.
 ///
 /// Today's selection is stored, so reopening the app shows the same facts all day.
 /// A new set is picked only when the calendar day changes.

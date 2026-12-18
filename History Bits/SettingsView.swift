@@ -32,7 +32,7 @@ struct SettingsView: View {
 
                     // ✅ NEW: All-time read counter
                     HStack {
-                        Text("Facts read (all-time)")
+                        Text("Briefs read (all-time)")
                             .foregroundColor(theme.current.textPrimary)
                         Spacer()
                         Text("\(appPrefs.factsReadTotal)")
@@ -53,7 +53,7 @@ struct SettingsView: View {
                                 .foregroundColor(theme.current.textPrimary)
                             if let next = progress.nextRank {
                                 let p = progress.progressToNext
-                                Text("\(p.needed - p.done) facts to \(next.title) · See all ranks")
+                                Text("\(p.needed - p.done) briefs to \(next.title) · See all ranks")
                                     .font(.caption)
                                     .foregroundColor(theme.current.textSecondary)
                             } else {
@@ -162,7 +162,7 @@ struct SettingsView: View {
                     Button("Send test notification in 5 seconds") {
                         Task {
                             _ = await notifier.requestAuthorization()
-                            await notifier.scheduleOneOff(in: 5, body: "Today’s edition is ready.")
+                            await notifier.scheduleOneOff(in: 5, body: "Today’s Dispatch is ready.")
                         }
                     }
                     .tint(theme.current.accent)

@@ -19,11 +19,11 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         let h = max(0, min(23, hour)) // clamp to 0...23
 
         if h >= 0 && h < 11 {
-            return "Just some knowledge with your morning coffee ☕️"
+            return "Today’s Dispatch is ready: ten briefs with your morning coffee ☕️"
         } else if h >= 11 && h < 17 {
-            return "Take a break from work and learn something new 🧠"
+            return "Take a break with today’s Dispatch 🧠"
         } else {
-            return "Unwind from a long day with today’s dispatch 🌙"
+            return "Unwind from a long day with today’s Dispatch 🌙"
         }
     }
 

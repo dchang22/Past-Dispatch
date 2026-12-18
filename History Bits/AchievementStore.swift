@@ -51,8 +51,8 @@ final class AchievementStore: ObservableObject {
         let done = unlocked
         achievements = [
             Achievement(title: "Scholar",   detail: "Read 5 days in a row", unlocked: done.contains("Scholar")),
-            Achievement(title: "Historian", detail: "Save 10 facts",        unlocked: done.contains("Historian")),
-            Achievement(title: "Messenger", detail: "Share a fact",         unlocked: done.contains("Messenger")),
+            Achievement(title: "Historian", detail: "Save 10 briefs",       unlocked: done.contains("Historian")),
+            Achievement(title: "Messenger", detail: "Share a brief",        unlocked: done.contains("Messenger")),
             Achievement(title: "Marathon",  detail: "Read 30 days in a row", unlocked: done.contains("Marathon"))
         ]
     }

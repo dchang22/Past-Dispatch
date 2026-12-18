@@ -1,12 +1,13 @@
 import Foundation
 import Combine
 
+/// The library of briefs that Dispatches are built from.
 @MainActor
 final class FactStore: ObservableObject {
     @Published private(set) var facts: [Fact] = []
 
     func loadFacts() async {
-        // The fact library lives in facts.json, next to this file in the project.
+        // The brief library lives in facts.json, next to this file in the project.
         if let url = Bundle.main.url(forResource: "facts", withExtension: "json"),
            let data = try? Data(contentsOf: url),
            let decoded = try? JSONDecoder().decode([Fact].self, from: data),

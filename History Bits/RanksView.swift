@@ -22,7 +22,7 @@ struct RanksView: View {
                         let p = progress.progressToNext
                         ProgressView(value: Double(p.done), total: Double(p.needed))
                             .tint(theme.current.accent)
-                        Text("\(p.needed - p.done) more facts to \(next.title)")
+                        Text("\(p.needed - p.done) more briefs to \(next.title)")
                             .font(.subheadline)
                             .foregroundColor(theme.current.textSecondary)
                     } else {
@@ -31,14 +31,14 @@ struct RanksView: View {
                             .foregroundColor(theme.current.textSecondary)
                     }
 
-                    Text("\(prefs.factsReadTotal) facts read in total")
+                    Text("\(prefs.factsReadTotal) briefs read in total")
                         .font(.caption)
                         .foregroundColor(theme.current.textSecondary)
                 }
                 .padding(.vertical, 6)
                 .listRowBackground(theme.current.card)
             } footer: {
-                Text("You move up one rank for every \(RankProgress.readsPerRank) facts you read. Stars show how far you are through your current rank.")
+                Text("You move up one rank for every \(RankProgress.readsPerRank) briefs you read. Stars show how far you are through your current rank.")
                     .foregroundColor(theme.current.textSecondary)
             }
 
@@ -83,7 +83,7 @@ struct RanksView: View {
 
             Spacer()
 
-            Text(index == 0 ? "Start" : "\(RankProgress.readsRequired(forRankAt: index)) facts")
+            Text(index == 0 ? "Start" : "\(RankProgress.readsRequired(forRankAt: index)) briefs")
                 .font(.caption.monospacedDigit())
                 .foregroundColor(isCurrent ? theme.current.accent : theme.current.textSecondary)
         }

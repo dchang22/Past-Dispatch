@@ -1,9 +1,10 @@
 import Foundation
 import CryptoKit
 
+/// A **brief**: one item in a Dispatch (headline + short body). See CLAUDE.md for vocabulary.
 struct Fact: Identifiable, Codable, Hashable {
     let id: UUID
-    let title: String          // one-sentence fun fact
+    let title: String          // the brief's headline (one sentence)
     let body: String           // 4–6 sentence paragraph
     let tags: [String]?        // categories shown as a chip
     let sourceURL: URL?
