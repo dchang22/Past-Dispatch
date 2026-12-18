@@ -27,9 +27,9 @@ struct HistoryBitsApp: App {
                 }
         }
         .onChange(of: scenePhase) { phase in
-            // If the app was left open overnight, load the new day's facts when it comes back.
+            // If the app was left open overnight, load the new day's Dispatch when it comes back.
             if phase == .active {
-                dayManager.refreshForTodayIfNeeded()
+                Task { await dayManager.refreshForTodayIfNeeded() }
             }
         }
     }

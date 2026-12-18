@@ -19,8 +19,18 @@ library, and `DailyFactsManager` builds today's Dispatch. Keep those type names 
 deliberate rename is done; never introduce new code or UI that calls briefs "facts".
 
 ## Content rules
-All briefs follow `docs/EDITORIAL_GUIDE.md` (format, voice, accuracy). The bundled library
-is `History Bits/facts.json`; each brief keeps a permanent `id`.
+All briefs follow `docs/EDITORIAL_GUIDE.md` (format, voice, accuracy). Each brief keeps a
+permanent `id`.
+
+## Where briefs live
+- The source of truth is the Supabase `briefs` table (`supabase/schema.sql`), managed in the
+  Control Center (`ControlCenter/index.html`). See `docs/CONTROL_CENTER.md`.
+- Statuses: draft → approved → scheduled (date + position 1–10); rejected is kept to block
+  repeat subjects. "Published" means scheduled with a date that has arrived.
+- New briefs from Claude go in as **draft** with `created_by = 'claude'`, a unique `subject`,
+  and a Wikipedia source checked before submission.
+- `History Bits/facts.json` is the offline fallback bundled in the app.
+- Never put the Supabase secret key in the app, the repo or chat. The publishable key is fine.
 
 ## Project notes
 - Xcode project and folder are still named "History Bits"; the display name is "Past Dispatch".

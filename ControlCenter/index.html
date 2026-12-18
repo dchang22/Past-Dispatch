@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Past Dispatch Control Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FBF8F1; --panel:#F1EADB; --ink:#1E1E24; --muted:#6B6A70; --rule:#D8CFBC;
+  --navy:#1B2F6B; --gold:#B08D2E; --red:#A3271F; --green:#2F6B3A;
+  --serif:"Source Serif 4", Georgia, serif; --sans:Inter, system-ui, sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--ink);background:transparent;padding:7px 14px;border-radius:2px;min-height:36px}
+button.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+button.good{background:var(--green);border-color:var(--green);color:#fff}
+button.bad{border-color:var(--red);color:var(--red)}
+button.link{border:0;padding:4px 6px;min-height:0;text-decoration:underline;color:var(--navy)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input,select,textarea{border:1px solid var(--rule);background:#fff;padding:8px 10px;border-radius:2px;width:100%;font-size:15px}
+textarea{resize:vertical;line-height:1.55}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
+.hidden{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+/* masthead */
+header{border-bottom:3px double var(--ink);padding:18px 0 0}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+h1{font:700 clamp(30px,5vw,46px)/1.05 var(--serif);margin:6px 0 12px;letter-spacing:-.01em}
+h1 span{font-weight:400;color:var(--muted)}
+nav{display:flex;gap:2px;flex-wrap:wrap;border-top:1px solid var(--ink)}
+nav button{border:0;border-radius:0;padding:12px 16px;font-weight:600;font-size:14px}
+nav button[aria-selected=true]{background:var(--ink);color:var(--paper)}
+nav .count{font-weight:400;opacity:.7;margin-left:4px}
+
+/* status strip */
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-bottom:1px solid var(--rule)}
+.strip div{padding:14px 16px;border-right:1px solid var(--rule)}
+.strip div:last-child{border-right:0}
+.strip b{display:block;font:700 30px/1.1 var(--serif)}
+.strip small{color:var(--muted)}
+.strip .warn b{color:var(--red)}
+
+main{padding:22px 0 60px}
+h2{font:700 26px/1.15 var(--serif);margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar input[type=search]{flex:1 1 260px;width:auto}
+.bar select{width:auto}
+.spacer{flex:1}
+
+/* article preview (matches the app) */
+.article{border-top:1px solid var(--ink);padding:18px 0}
+.kicker{font:600 12px/1 var(--sans);letter-spacing:.04em;color:var(--gold);text-transform:uppercase}
+.headline{font:700 22px/1.2 var(--serif);margin:8px 0}
+.bodytext{font:400 17px/1.6 var(--serif);margin:0 0 8px;max-width:70ch}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.meta a{color:var(--navy)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.flag{font-size:12px;padding:2px 7px;border:1px solid currentColor;border-radius:2px}
+.flag.draft{color:var(--gold)} .flag.approved{color:var(--navy)} .flag.scheduled{color:var(--navy)}
+.flag.published{color:var(--green)} .flag.rejected{color:var(--red)}
+.short{color:var(--red)}
+
+/* library table */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--ink);padding:8px 10px;white-space:nowrap}
+td{border-bottom:1px solid var(--rule);padding:10px;vertical-align:top}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--panel)}
+td.h{font:600 16px/1.3 var(--serif)}
+td.nowrap{white-space:nowrap}
+
+/* calendar */
+.day{border-top:1px solid var(--ink);padding:14px 0 18px}
+.dayhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.dayhead h3{font:700 19px/1.2 var(--serif);margin:0}
+.dayhead .n{font-size:13px;color:var(--muted)}
+.dayhead .n.full{color:var(--green)} .dayhead .n.empty{color:var(--red)}
+ol.slots{list-style:none;margin:10px 0 0;padding:0}
+ol.slots li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dotted var(--rule)}
+ol.slots .pos{font:600 13px var(--sans);color:var(--muted)}
+ol.slots .t{font:600 15px/1.3 var(--serif);cursor:pointer}
+ol.slots .t small{display:block;font:400 12px var(--sans);color:var(--gold);text-transform:uppercase;letter-spacing:.04em}
+ol.slots .ctl button{min-height:32px;padding:2px 8px;border-color:var(--rule)}
+.past{opacity:.75}
+
+/* editor drawer */
+.shade{position:fixed;inset:0;background:rgba(30,30,36,.35);z-index:10}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(980px,100%);background:var(--paper);z-index:11;overflow:auto;border-left:1px solid var(--ink);box-shadow:-10px 0 30px rgba(0,0,0,.12)}
+.drawer .in{padding:22px 24px 40px}
+.edgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:820px){.edgrid{grid-template-columns:1fr}}
+.preview{background:#fff;border:1px solid var(--rule);padding:6px 20px 16px}
+.preview .lbl{font-size:12px;color:var(--muted);margin:10px 0 0}
+.count{font-size:12px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* dialogs and messages */
+.dialog{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:rgba(30,30,36,.4);padding:20px}
+.dialog .box{background:var(--paper);border:1px solid var(--ink);max-width:520px;width:100%;padding:22px}
+.dialog h3{font:700 20px/1.2 var(--serif);margin:0 0 8px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:2px;z-index:30;max-width:90vw}
+.toast.err{background:var(--red)}
+.empty{padding:30px 0;color:var(--muted);font-style:italic;font-family:var(--serif);font-size:17px}
+
+/* sign in */
+.login{max-width:420px;margin:8vh auto;padding:0 20px}
+.login h1{text-align:center}
+.login p{color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.drawer{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(30px);opacity:.6}}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+</head>
+<body>
+
+<!-- Sign in / setup -->
+<section id="loginView" class="login hidden">
+  <h1>Past Dispatch <span>Control Center</span></h1>
+  <form id="setupForm" class="hidden">
+    <p>Connect to your Supabase project. Find both values in Supabase under Project Settings → API Keys.</p>
+    <label for="cfgUrl">Project URL</label>
+    <input id="cfgUrl" placeholder="https://abcdefghijkl.supabase.co" autocomplete="off">
+    <label for="cfgKey">Publishable key</label>
+    <input id="cfgKey" placeholder="sb_publishable_…" autocomplete="off">
+    <p><button class="primary" type="submit">Connect</button></p>
+  </form>
+  <form id="loginForm" class="hidden">
+    <p>Sign in with the account you added in Supabase under Authentication → Users.</p>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <p><button class="primary" type="submit">Sign in</button></p>
+    <p id="loginErr" class="short"></p>
+    <p><button class="link" type="button" id="resetCfg">Connect to a different project</button></p>
+  </form>
+</section>
+
+<!-- App -->
+<div id="appView" class="hidden">
+  <header>
+    <div class="wrap">
+      <div class="top"><span id="today"></span><span><span id="who"></span> · <button class="link" id="signOut">Sign out</button></span></div>
+      <h1>Past Dispatch <span>Control Center</span></h1>
+      <nav role="tablist">
+        <button role="tab" data-tab="review">Review<span class="count" id="cReview"></span></button>
+        <button role="tab" data-tab="calendar">Calendar</button>
+        <button role="tab" data-tab="library">Library<span class="count" id="cLibrary"></span></button>
+        <button role="tab" data-tab="new">New brief</button>
+      </nav>
+    </div>
+  </header>
+  <div class="wrap"><div class="strip" id="strip"></div></div>
+
+  <main class="wrap">
+    <!-- Review -->
+    <section id="tab-review" class="hidden">
+      <h2>Drafts waiting for review</h2>
+      <p class="sub">Read each brief, fix anything in Edit, then approve or reject. Approved briefs go into the pool for the Calendar.</p>
+      <div id="reviewList"></div>
+    </section>
+
+    <!-- Calendar -->
+    <section id="tab-calendar" class="hidden">
+      <h2>Upcoming Dispatches</h2>
+      <p class="sub">Each day holds 10 briefs in reading order. A Dispatch goes live automatically on its date.</p>
+      <div class="bar">
+        <button class="primary" id="fillBtn">Fill empty days</button>
+        <label style="margin:0" for="showPast"><input type="checkbox" id="showPast" style="width:auto"> Show the last 14 days</label>
+        <span class="spacer"></span>
+        <label style="margin:0" for="daysAhead">Show</label>
+        <select id="daysAhead"><option>14</option><option selected>30</option><option>60</option><option>90</option></select>
+        <span class="count">days ahead</span>
+      </div>
+      <div id="calendarList"></div>
+    </section>
+
+    <!-- Library -->
+    <section id="tab-library" class="hidden">
+      <h2>Brief library</h2>
+      <p class="sub">Every brief, published or not. Click one to read or edit it.</p>
+      <div class="bar">
+        <input type="search" id="q" placeholder="Search headlines, text and subjects">
+        <select id="fCat" aria-label="Category"></select>
+        <select id="fStatus" aria-label="Status">
+          <option value="">All statuses</option>
+          <option value="published">Published</option>
+          <option value="scheduled">Scheduled</option>
+          <option value="approved">Approved, not scheduled</option>
+          <option value="draft">Draft</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <select id="fSort" aria-label="Sort">
+          <option value="date-desc">Newest Dispatch first</option>
+          <option value="date-asc">Oldest Dispatch first</option>
+          <option value="added">Recently added</option>
+          <option value="az">Headline A–Z</option>
+          <option value="cat">Category</option>
+        </select>
+      </div>
+      <p class="count" id="libCount"></p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Headline</th><th>Category</th><th>Status</th><th>Dispatch</th></tr></thead>
+          <tbody id="libBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- New -->
+    <section id="tab-new" class="hidden">
+      <h2>Write a new brief</h2>
+      <p class="sub">Follow the editorial guide: one-sentence headline, 4–6 sentences of body (about 75–100 words), two categories, and a source.</p>
+      <div id="newForm"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Editor drawer -->
+<div id="shade" class="shade hidden"></div>
+<aside id="drawer" class="drawer hidden" aria-label="Edit brief"><div class="in" id="drawerIn"></div></aside>
+
+<div id="dialog" class="dialog hidden"><div class="box" id="dialogBox"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+{
+// ── Connection settings ───────────────────────────────────────────
+// Fill these in once (Supabase → Project Settings → API Keys) so the page connects without asking.
+// The publishable key is safe to keep here; only signed-in admins can change briefs.
+const PROJECT_URL = "";
+const PUBLISHABLE_KEY = "";
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseDay = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return ymd(d); };
+const niceDay = s => parseDay(s).toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric", year: "numeric"});
+const longDay = s => parseDay(s).toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric"});
+const words = s => (s.trim().match(/\S+/g) || []).length;
+const sentences = s => (s.trim().match(/[.!?](\s|$)/g) || []).length;
+const todayStr = () => ymd(new Date());
+
+let sb = null, briefs = [], tab = "review";
+
+// ── Toasts and dialogs ────────────────────────────────────────────
+let toastTimer;
+function toast(msg, err) {
+  const t = $("toast");
+  t.textContent = msg; t.className = "toast" + (err ? " err" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "toast hidden", err ? 6000 : 2600);
+}
+function ask(title, text, okLabel, danger) {
+  return new Promise(res => {
+    $("dialogBox").innerHTML = `<h3>${esc(title)}</h3><p>${esc(text)}</p>
+      <div class="actions"><button class="${danger ? "bad" : "primary"}" id="dOk">${esc(okLabel)}</button><button id="dNo">Cancel</button></div>`;
+    $("dialog").classList.remove("hidden");
+    const done = v => { $("dialog").classList.add("hidden"); res(v); };
+    $("dOk").onclick = () => done(true); $("dNo").onclick = () => done(false);
+    $("dOk").focus();
+  });
+}
+
+// ── Status helpers ────────────────────────────────────────────────
+const isPublished = b => b.status === "scheduled" && b.publish_date <= todayStr();
+const displayStatus = b => isPublished(b) ? "published" : b.status;
+const statusLabel = {published: "Published", scheduled: "Scheduled", approved: "Approved", draft: "Draft", rejected: "Rejected"};
+const flag = b => `<span class="flag ${displayStatus(b)}">${statusLabel[displayStatus(b)]}</span>`;
+const cats = b => (b.tags || []).join(" · ");
+const allCategories = () => [...new Set(briefs.flatMap(b => b.tags || []))].sort();
+const byId = id => briefs.find(b => b.id === id);
+const dayBriefs = day => briefs.filter(b => b.status === "scheduled" && b.publish_date === day).sort((a, b) => a.position - b.position);
+
+// ── Connect and sign in ───────────────────────────────────────────
+function config() {
+  if (PROJECT_URL && PUBLISHABLE_KEY) return {url: PROJECT_URL, key: PUBLISHABLE_KEY};
+  try { return JSON.parse(localStorage.getItem("pd.cfg")); } catch { return null; }
+}
+async function start() {
+  const cfg = config();
+  $("loginView").classList.remove("hidden"); $("appView").classList.add("hidden");
+  if (!window.supabase) { $("loginView").innerHTML = "<h1>Past Dispatch</h1><p>The page needs an internet connection to load. Check your connection and reload.</p>"; return; }
+  if (!cfg) { $("setupForm").classList.remove("hidden"); $("loginForm").classList.add("hidden"); return; }
+  sb = window.supabase.createClient(cfg.url, cfg.key);
+  const {data} = await sb.auth.getSession();
+  if (data.session) return enter(data.session);
+  $("setupForm").classList.add("hidden"); $("loginForm").classList.remove("hidden");
+}
+$("setupForm").onsubmit = e => {
+  e.preventDefault();
+  const url = $("cfgUrl").value.trim().replace(/\/+$/, ""), key = $("cfgKey").value.trim();
+  if (!/^https:\/\/.+\.supabase\.co$/.test(url) || !key) return toast("Check the project URL and key.", true);
+  try { localStorage.setItem("pd.cfg", JSON.stringify({url, key})); } catch {}
+  start();
+};
+$("resetCfg").onclick = () => { try { localStorage.removeItem("pd.cfg"); } catch {} start(); };
+$("loginForm").onsubmit = async e => {
+  e.preventDefault(); $("loginErr").textContent = "";
+  const {data, error} = await sb.auth.signInWithPassword({email: $("email").value.trim(), password: $("password").value});
+  if (error) return $("loginErr").textContent = error.message;
+  enter(data.session);
+};
+$("signOut").onclick = async () => { await sb.auth.signOut(); start(); };
+
+async function enter(session) {
+  $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
+  $("who").textContent = session.user.email;
+  $("today").textContent = longDay(todayStr());
+  const {data: admin} = await sb.rpc("is_admin");
+  if (!admin) {
+    $("strip").innerHTML = "";
+    document.querySelector("main").innerHTML = `<p class="empty">This account isn't on the admin list yet. In Supabase, open the SQL Editor and run:<br><code>insert into admins (email) values ('${esc(session.user.email)}');</code></p>`;
+    return;
+  }
+  await load();
+  show(location.hash.slice(1) || "review");
+}
+
+// ── Data ──────────────────────────────────────────────────────────
+async function load() {
+  const all = [];
+  for (let from = 0; ; from += 1000) {
+    const {data, error} = await sb.from("briefs").select("*").order("created_at").range(from, from + 999);
+    if (error) { toast("Couldn't load briefs: " + error.message, true); break; }
+    all.push(...data);
+    if (data.length < 1000) break;
+  }
+  briefs = all;
+  renderAll();
+}
+async function save(id, changes, msg) {
+  const {data, error} = await sb.from("briefs").update(changes).eq("id", id).select().single();
+  if (error) { toast(friendly(error), true); return null; }
+  briefs[briefs.findIndex(b => b.id === id)] = data;
+  renderAll(); if (msg) toast(msg);
+  return data;
+}
+function friendly(error) {
+  const m = error.message || "";
+  if (m.includes("briefs_subject_unique")) return "Another brief already covers that subject. Change the subject, or reject the other one.";
+  if (m.includes("briefs_dispatch_slot")) return "That slot is taken. Reload the page and try again.";
+  if (m.includes("scheduled_needs_slot")) return "A scheduled brief needs a date.";
+  return m;
+}
+
+// Put a brief into the first free slot of a day.
+async function schedule(id, day) {
+  const used = dayBriefs(day).filter(b => b.id !== id).map(b => b.position);
+  const pos = [1,2,3,4,5,6,7,8,9,10].find(p => !used.includes(p));
+  if (!pos) return toast(`The Dispatch for ${niceDay(day)} already has 10 briefs.`, true);
+  return save(id, {status: "scheduled", publish_date: day, position: pos}, `Scheduled for ${niceDay(day)}.`);
+}
+async function unschedule(id, status = "approved", msg = "Moved back to the approved pool.") {
+  const b = byId(id), day = b.publish_date;
+  const res = await save(id, {status, publish_date: null, position: null}, msg);
+  if (res && day) await reorder(day, dayBriefs(day).map(x => x.id));
+  return res;
+}
+async function reorder(day, ids) {
+  const {error} = await sb.rpc("set_dispatch_order", {day, ids});
+  if (error) return toast(friendly(error), true);
+  ids.forEach((id, i) => { const b = byId(id); if (b) b.position = i + 1; });
+  renderAll();
+}
+
+// ── Rendering ─────────────────────────────────────────────────────
+function renderAll() {
+  const drafts = briefs.filter(b => b.status === "draft").length;
+  const pool = briefs.filter(b => b.status === "approved").length;
+  const t = todayStr();
+  // Count how many days ahead are fully booked, starting tomorrow.
+  let ahead = 0; while (dayBriefs(addDays(t, ahead + 1)).length >= 10) ahead++;
+  const todayCount = dayBriefs(t).length;
+  const published = briefs.filter(isPublished).length;
+  $("strip").innerHTML = [
+    [drafts, "drafts to review", drafts > 0 ? "" : ""],
+    [pool, "approved, ready to schedule", pool < 10 ? "warn" : ""],
+    [ahead, ahead === 1 ? "day booked ahead" : "days booked ahead", ahead < 14 ? "warn" : ""],
+    [`${todayCount}/10`, "in today’s Dispatch", todayCount < 10 ? "warn" : ""],
+    [published, "briefs published", ""],
+  ].map(([n, l, c]) => `<div class="${c}"><b>${esc(n)}</b><small>${esc(l)}</small></div>`).join("");
+  $("cReview").textContent = drafts ? `(${drafts})` : "";
+  $("cLibrary").textContent = `(${briefs.length})`;
+  renderReview(); renderCalendar(); renderLibrary();
+}
+
+function articleHTML(b, extra = "") {
+  const w = words(b.body);
+  return `<article class="article" data-id="${esc(b.id)}">
+    <div class="kicker">${esc(cats(b))}</div>
+    <div class="headline">${esc(b.headline)}</div>
+    <p class="bodytext">${esc(b.body)}</p>
+    <div class="meta">${flag(b)}
+      <span class="${w < 70 || w > 105 ? "short" : ""}">${w} words · ${sentences(b.body)} sentences</span>
+      ${b.subject ? `<span>Subject: ${esc(b.subject)}</span>` : ""}
+      ${b.source_url ? `<a href="${esc(b.source_url)}" target="_blank" rel="noopener">Source ↗</a>` : `<span class="short">No source</span>`}
+      ${b.notes ? `<span>Note: ${esc(b.notes)}</span>` : ""}
+    </div>${extra}</article>`;
+}
+
+function renderReview() {
+  const list = briefs.filter(b => b.status === "draft");
+  $("reviewList").innerHTML = list.length ? list.map(b => articleHTML(b, `<div class="actions">
+      <button class="good" data-act="approve" data-id="${esc(b.id)}">Approve</button>
+      <button data-act="edit" data-id="${esc(b.id)}">Edit</button>
+      <button class="bad" data-act="reject" data-id="${esc(b.id)}">Reject</button></div>`)).join("")
+    : `<p class="empty">Nothing to review. New drafts will appear here.</p>`;
+}
+
+function renderCalendar() {
+  const t = todayStr(), n = Number($("daysAhead").value);
+  const start = $("showPast").checked ? -14 : 0;
+  const days = []; for (let i = start; i <= n; i++) days.push(addDays(t, i));
+  $("calendarList").innerHTML = days.map(day => {
+    const list = dayBriefs(day), past = day < t;
+    const label = day === t ? "Today · " : day === addDays(t, 1) ? "Tomorrow · " : "";
+    const cls = list.length >= 10 ? "full" : list.length === 0 ? "empty" : "";
+    const status = past || day === t ? (list.length ? "Published" : "No Dispatch: the app used built-in briefs") : `${list.length} of 10 briefs`;
+    return `<div class="day ${past ? "past" : ""}">
+      <div class="dayhead"><h3>${label}${esc(longDay(day))}</h3><span class="n ${cls}">${esc(status)}</span>
+        ${list.length < 10 ? `<button class="link" data-act="add" data-day="${day}">Add a brief</button>` : ""}</div>
+      ${list.length ? `<ol class="slots">${list.map((b, i) => `<li>
+        <span class="pos">${b.position}</span>
+        <span class="t" data-act="edit" data-id="${esc(b.id)}"><small>${esc(cats(b))}</small>${esc(b.headline)}</span>
+        <span class="ctl">
+          <button data-act="up" data-id="${esc(b.id)}" ${i === 0 ? "disabled" : ""} aria-label="Move up">↑</button>
+          <button data-act="down" data-id="${esc(b.id)}" ${i === list.length - 1 ? "disabled" : ""} aria-label="Move down">↓</button>
+          <button data-act="unschedule" data-id="${esc(b.id)}" aria-label="Remove from this Dispatch">✕</button>
+        </span></li>`).join("")}</ol>` : ""}
+    </div>`;
+  }).join("");
+}
+
+function renderLibrary() {
+  const cur = $("fCat").value;
+  $("fCat").innerHTML = `<option value="">All categories</option>` + allCategories().map(c => `<option ${c === cur ? "selected" : ""}>${esc(c)}</option>`).join("");
+  const q = $("q").value.trim().toLowerCase(), cat = $("fCat").value, st = $("fStatus").value, sort = $("fSort").value;
+  let list = briefs.filter(b =>
+    (!q || [b.headline, b.body, b.subject, b.notes].join(" ").toLowerCase().includes(q)) &&
+    (!cat || (b.tags || []).includes(cat)) &&
+    (!st || displayStatus(b) === st));
+  const dateKey = b => b.publish_date ? b.publish_date + pad(b.position) : "";
+  const sorters = {
+    "date-desc": (a, b) => dateKey(b).localeCompare(dateKey(a)) || b.created_at.localeCompare(a.created_at),
+    "date-asc": (a, b) => (dateKey(a) || "~").localeCompare(dateKey(b) || "~"),
+    "added": (a, b) => b.created_at.localeCompare(a.created_at),
+    "az": (a, b) => a.headline.localeCompare(b.headline),
+    "cat": (a, b) => cats(a).localeCompare(cats(b)) || a.headline.localeCompare(b.headline),
+  };
+  list.sort(sorters[sort]);
+  $("libCount").textContent = `${list.length} of ${briefs.length} briefs`;
+  $("libBody").innerHTML = list.map(b => `<tr class="row" data-act="edit" data-id="${esc(b.id)}">
+    <td class="h">${esc(b.headline)}</td><td>${esc(cats(b))}</td><td>${flag(b)}</td>
+    <td class="nowrap">${b.publish_date ? esc(niceDay(b.publish_date)) + " · No. " + b.position : "—"}</td></tr>`).join("")
+    || `<tr><td colspan="4" class="empty">No briefs match.</td></tr>`;
+}
+
+// ── Editor ────────────────────────────────────────────────────────
+function editorHTML(b, isNew) {
+  return `<div class="edgrid">
+    <div>
+      <label for="eHead">Headline</label><input id="eHead" value="${esc(b.headline)}">
+      <label for="eBody">Body <span class="count" id="eCount"></span></label><textarea id="eBody" rows="10">${esc(b.body)}</textarea>
+      <div class="row2">
+        <div><label for="eTag1">Category (era or region)</label><input id="eTag1" list="catList" value="${esc((b.tags || [])[0])}"></div>
+        <div><label for="eTag2">Category (topic)</label><input id="eTag2" list="catList" value="${esc((b.tags || [])[1])}"></div>
+      </div>
+      <datalist id="catList">${allCategories().map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+      <label for="eSrc">Source link</label><input id="eSrc" type="url" value="${esc(b.source_url)}" placeholder="https://en.wikipedia.org/wiki/…">
+      <label for="eSubj">Subject (used to avoid repeating a topic)</label><input id="eSubj" value="${esc(b.subject)}">
+      <label for="eNotes">Private notes</label><textarea id="eNotes" rows="2">${esc(b.notes)}</textarea>
+    </div>
+    <div>
+      <div class="preview"><p class="lbl">Preview, as readers will see it</p><div id="ePrev"></div></div>
+      ${isNew ? "" : scheduleHTML(b)}
+    </div>
+  </div>`;
+}
+function scheduleHTML(b) {
+  const t = todayStr();
+  return `<label>Status</label><p style="margin:0">${flag(b)} ${b.publish_date ? `in the Dispatch for ${esc(longDay(b.publish_date))}, position ${b.position}` : ""}</p>
+    <label for="eDay">Dispatch date</label>
+    <div class="bar"><input id="eDay" type="date" min="${t}" value="${esc(b.publish_date || "")}" style="width:auto">
+    <button id="eSched">${b.status === "scheduled" ? "Move to this date" : "Schedule"}</button>
+    ${b.status === "scheduled" ? `<button id="eUnsched">Unschedule</button>` : ""}</div>`;
+}
+function readForm() {
+  return {
+    headline: $("eHead").value.trim(), body: $("eBody").value.trim(),
+    tags: [$("eTag1").value.trim(), $("eTag2").value.trim()].filter(Boolean),
+    source_url: $("eSrc").value.trim() || null, subject: $("eSubj").value.trim() || null, notes: $("eNotes").value.trim() || null,
+  };
+}
+function wireForm(base) {
+  const update = () => {
+    const f = {...base, ...readForm()};
+    const w = words(f.body), s = sentences(f.body);
+    $("eCount").innerHTML = `<span class="${w < 70 || w > 105 ? "short" : ""}">${w} words</span> · <span class="${s < 4 || s > 6 ? "short" : ""}">${s} sentences</span> (aim for 75–100 words, 4–6 sentences)`;
+    $("ePrev").innerHTML = `<div class="kicker">${esc(f.tags.join(" · "))}</div><div class="headline">${esc(f.headline || "Headline")}</div><p class="bodytext">${esc(f.body || "Body text")}</p>`;
+  };
+  ["eHead", "eBody", "eTag1", "eTag2"].forEach(id => $(id).addEventListener("input", update));
+  update();
+}
+function problems(f) {
+  const p = [];
+  if (!f.headline) p.push("a headline");
+  if (!f.body) p.push("body text");
+  if (f.tags.length < 2) p.push("two categories");
+  if (!f.subject) p.push("a subject");
+  return p;
+}
+
+function openEditor(id) {
+  const b = byId(id); if (!b) return;
+  const status = displayStatus(b);
+  $("drawerIn").innerHTML = `<div class="bar"><h2 style="margin:0">Edit brief</h2><span class="spacer"></span><button id="eClose">Close</button></div>
+    ${status === "published" ? `<p class="sub">This brief is already published. Changes show up for readers the next time their app downloads it.</p>` : ""}
+    ${editorHTML(b)}
+    <div class="actions" style="margin-top:22px">
+      <button class="primary" id="eSave">Save changes</button>
+      ${b.status === "draft" ? `<button class="good" id="eApprove">Save and approve</button>` : ""}
+      ${b.status !== "draft" && b.status !== "scheduled" ? `<button id="eDraft">Back to drafts</button>` : ""}
+      ${b.status !== "rejected" ? `<button class="bad" id="eReject">Reject</button>` : ""}
+      <span class="spacer"></span>
+      <button class="bad" id="eDelete">Delete</button>
+    </div>`;
+  $("shade").classList.remove("hidden"); $("drawer").classList.remove("hidden");
+  wireForm(b);
+  const close = () => { $("shade").classList.add("hidden"); $("drawer").classList.add("hidden"); };
+  $("eClose").onclick = close; $("shade").onclick = close;
+  const saveForm = async (extra = {}, msg = "Saved.") => {
+    const f = readForm(), p = problems(f);
+    if (p.length) { toast("Add " + p.join(", ") + ".", true); return null; }
+    const r = await save(id, {...f, ...extra}, msg); if (r) close(); return r;
+  };
+  $("eSave").onclick = () => saveForm();
+  if ($("eApprove")) $("eApprove").onclick = () => saveForm({status: "approved"}, "Approved.");
+  if ($("eDraft")) $("eDraft").onclick = () => saveForm({status: "draft"}, "Moved back to drafts.");
+  if ($("eReject")) $("eReject").onclick = async () => {
+    if (b.status === "scheduled") { if (await unschedule(id, "rejected", "Rejected and removed from its Dispatch.")) close(); }
+    else saveForm({status: "rejected"}, "Rejected.");
+  };
+  $("eDelete").onclick = async () => {
+    if (!await ask("Delete this brief?", "It will be removed for good. Rejecting keeps it on file so the subject isn't written again.", "Delete", true)) return;
+    const day = b.publish_date;
+    const {error} = await sb.from("briefs").delete().eq("id", id);
+    if (error) return toast(friendly(error), true);
+    briefs = briefs.filter(x => x.id !== id); close();
+    if (day) await reorder(day, dayBriefs(day).map(x => x.id)); else renderAll();
+    toast("Deleted.");
+  };
+  if ($("eSched")) $("eSched").onclick = async () => {
+    const day = $("eDay").value; if (!day) return toast("Pick a date first.", true);
+    const f = readForm(), p = problems(f);
+    if (p.length) return toast("Add " + p.join(", ") + " before scheduling.", true);
+    const old = b.publish_date;
+    if (old === day) return toast("It's already in that Dispatch.");
+    const used = dayBriefs(day).map(x => x.position);
+    const pos = [1,2,3,4,5,6,7,8,9,10].find(x => !used.includes(x));
+    if (!pos) return toast(`The Dispatch for ${niceDay(day)} already has 10 briefs.`, true);
+    const r = await save(id, {...f, status: "scheduled", publish_date: day, position: pos}, `Scheduled for ${niceDay(day)}.`);
+    if (r) { if (old) await reorder(old, dayBriefs(old).map(x => x.id)); close(); }
+  };
+  if ($("eUnsched")) $("eUnsched").onclick = async () => { if (await unschedule(id)) close(); };
+  $("eHead").focus();
+}
+
+function renderNew() {
+  const blank = {headline: "", body: "", tags: [], source_url: "", subject: "", notes: ""};
+  $("newForm").innerHTML = editorHTML(blank, true) + `<div class="actions" style="margin-top:22px">
+    <button class="primary" id="nApprove">Add as approved</button><button id="nDraft">Add as draft</button></div>`;
+  wireForm(blank);
+  const add = async status => {
+    const f = readForm(), p = problems(f);
+    if (p.length) return toast("Add " + p.join(", ") + ".", true);
+    const {data, error} = await sb.from("briefs").insert({...f, status, created_by: "manual"}).select().single();
+    if (error) return toast(friendly(error), true);
+    briefs.push(data); renderAll(); renderNew();
+    toast(status === "approved" ? "Added to the approved pool." : "Added to drafts.");
+  };
+  $("nApprove").onclick = () => add("approved");
+  $("nDraft").onclick = () => add("draft");
+}
+
+// Pick which approved brief to add to a day: oldest first, avoiding categories already in it.
+function pickFor(day, pool) {
+  const have = new Set(dayBriefs(day).map(b => (b.tags || [])[0]));
+  const i = pool.findIndex(b => !have.has((b.tags || [])[0]));
+  return pool.splice(i >= 0 ? i : 0, 1)[0];
+}
+
+async function fillDays() {
+  const pool = briefs.filter(b => b.status === "approved").sort((a, b) => a.created_at.localeCompare(b.created_at));
+  if (!pool.length) return toast("There are no approved briefs to schedule. Approve some drafts first.", true);
+  // Plan: from tomorrow, top up each day to 10 until the pool runs out.
+  const plan = []; const t = todayStr(); const taken = {};
+  for (let i = 1; pool.length && i < 400; i++) {
+    const day = addDays(t, i);
+    const used = dayBriefs(day).map(b => b.position);
+    for (let p = 1; p <= 10 && pool.length; p++) if (!used.includes(p)) plan.push({day, pos: p, b: pickFor(day, pool)});
+  }
+  const days = [...new Set(plan.map(x => x.day))];
+  const ok = await ask("Fill empty days?", `This schedules ${plan.length} approved briefs into ${days.length} Dispatch${days.length === 1 ? "" : "es"}, from ${niceDay(days[0])} to ${niceDay(days[days.length - 1])}. You can still reorder or swap any of them afterward.`, "Schedule them");
+  if (!ok) return;
+  let done = 0;
+  for (const x of plan) {
+    const {data, error} = await sb.from("briefs").update({status: "scheduled", publish_date: x.day, position: x.pos}).eq("id", x.b.id).select().single();
+    if (error) { toast(friendly(error), true); break; }
+    briefs[briefs.findIndex(b => b.id === x.b.id)] = data; done++;
+  }
+  renderAll(); if (done === plan.length) toast(`Scheduled ${done} briefs.`);
+}
+
+function addToDay(day) {
+  const pool = briefs.filter(b => b.status === "approved");
+  if (!pool.length) return toast("There are no approved briefs to add. Approve some drafts first.", true);
+  $("dialogBox").innerHTML = `<h3>Add a brief to ${esc(longDay(day))}</h3>
+    <input type="search" id="pickQ" placeholder="Search approved briefs">
+    <div id="pickList" style="max-height:50vh;overflow:auto;margin-top:10px"></div>
+    <div class="actions"><button id="pickClose">Close</button></div>`;
+  $("dialog").classList.remove("hidden");
+  const draw = () => {
+    const q = $("pickQ").value.toLowerCase();
+    $("pickList").innerHTML = pool.filter(b => (b.headline + " " + cats(b)).toLowerCase().includes(q)).map(b =>
+      `<p style="margin:0;padding:8px 0;border-bottom:1px dotted var(--rule)"><button class="link" data-pick="${esc(b.id)}" style="text-align:left;font:600 15px/1.3 var(--serif);color:var(--ink);text-decoration:none">${esc(b.headline)}</button><br><span class="kicker">${esc(cats(b))}</span></p>`).join("");
+  };
+  $("pickQ").oninput = draw; draw(); $("pickQ").focus();
+  $("pickClose").onclick = () => $("dialog").classList.add("hidden");
+  $("pickList").onclick = async e => {
+    const id = e.target.closest("[data-pick]")?.dataset.pick; if (!id) return;
+    $("dialog").classList.add("hidden"); await schedule(id, day);
+  };
+}
+
+// ── Events ────────────────────────────────────────────────────────
+function show(name) {
+  if (!["review", "calendar", "library", "new"].includes(name)) name = "review";
+  tab = name;
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
+  document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + name));
+  if (name === "new" && !$("eHead")?.closest("#newForm")) renderNew();
+  if (location.hash.slice(1) !== name) history.replaceState(null, "", "#" + name);
+}
+document.querySelector("nav").onclick = e => { const b = e.target.closest("button[data-tab]"); if (b) show(b.dataset.tab); };
+addEventListener("hashchange", () => show(location.hash.slice(1)));
+
+document.querySelector("main").addEventListener("click", async e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const {act, id, day} = el.dataset;
+  if (act === "edit") return openEditor(id);
+  if (act === "approve") return save(id, {status: "approved"}, "Approved.");
+  if (act === "reject") return save(id, {status: "rejected"}, "Rejected.");
+  if (act === "unschedule") return unschedule(id);
+  if (act === "add") return addToDay(day);
+  if (act === "up" || act === "down") {
+    const b = byId(id), ids = dayBriefs(b.publish_date).map(x => x.id), i = ids.indexOf(id), j = act === "up" ? i - 1 : i + 1;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    return reorder(b.publish_date, ids);
+  }
+});
+$("fillBtn").onclick = fillDays;
+["q", "fCat", "fStatus", "fSort"].forEach(id => $(id).addEventListener("input", renderLibrary));
+["daysAhead", "showPast"].forEach(id => $(id).addEventListener("change", renderCalendar));
+addEventListener("keydown", e => { if (e.key === "Escape") { $("dialog").classList.add("hidden"); $("shade").click(); } });
+
+start();
+}
+</script>
+</body>
+</html>
