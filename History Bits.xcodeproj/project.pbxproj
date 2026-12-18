@@ -10,33 +10,9 @@
 		8748663A2EA16578004C2BFE /* History Bits.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "History Bits.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		872EB7CC2EFC52C400D927AC /* Exceptions for "History Bits" folder in "History Bits" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				.swift,
-			);
-			target = 874866392EA16578004C2BFE /* History Bits */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
-/* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
-		872EB7CD2EFC52C400D927AC /* Exceptions for "History Bits" folder in "Compile Sources" phase from "History Bits" target */ = {
-			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
-			buildPhase = 874866362EA16578004C2BFE /* Sources */;
-			membershipExceptions = (
-				.swift,
-			);
-		};
-/* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		8748663C2EA16578004C2BFE /* History Bits */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				872EB7CC2EFC52C400D927AC /* Exceptions for "History Bits" folder in "History Bits" target */,
-				872EB7CD2EFC52C400D927AC /* Exceptions for "History Bits" folder in "Compile Sources" phase from "History Bits" target */,
-			);
 			path = "History Bits";
 			sourceTree = "<group>";
 		};

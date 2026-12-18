@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+
+# Xcode per-user settings and build output
+xcuserdata/
+DerivedData/
+build/
+*.xcscmblueprint
+
+# Archives that shouldn't live in the repo
+*.zip
+*.ipa
+*.dSYM.zip
+
+# Secrets (never commit API keys)
+.env
+*.secrets
+Secrets.xcconfig
