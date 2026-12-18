@@ -10,7 +10,7 @@ struct TodayView: View {
 
     @State private var isLoading = false
 
-    // Promotion overlay
+    // Promotion screen
     @State private var showPromotion = false
     @State private var promoFull = ""
     @State private var promoTitleOnly = ""
@@ -107,24 +107,10 @@ struct TodayView: View {
                     Spacer()
                 }
                 .padding()
-
-                // Promotion overlay
-                if showPromotion {
-                    PromotionBannerView(
-                        fullTitle: promoFull,
-                        newRankTitleOnly: promoTitleOnly
-                    ) {
-                        showPromotion = false
-                        // The reader has seen this promotion; don't show it again.
-                        if !prefs.pendingRankTitle.isEmpty {
-                            prefs.lastRankTitle = prefs.pendingRankTitle
-                        }
-                        prefs.pendingRankTitle = ""
-                        prefs.pendingRankFull = ""
-                    }
-                    .zIndex(999)
-                }
             }
+            // Show a promotion earned while reading once the reader is back on this list
+            // (this fires again when returning from a fact, so it never interrupts reading).
+            .onAppear(perform: showPendingPromotionIfNeeded)
             .navigationTitle("History Bits")
             #if DEBUG
             .toolbar {
@@ -136,9 +122,22 @@ struct TodayView: View {
             }
             #endif
         }
-        // Show a promotion earned while reading, once the reader is back on this screen.
-        .onAppear(perform: showPendingPromotionIfNeeded)
-        .onChange(of: prefs.pendingRankTitle) { _ in showPendingPromotionIfNeeded() }
+        // Full-screen promotion (covers the tab bar and toolbar)
+        .fullScreenCover(isPresented: $showPromotion) {
+            PromotionBannerView(
+                fullTitle: promoFull,
+                newRankTitleOnly: promoTitleOnly
+            ) {
+                showPromotion = false
+                // The reader has seen this promotion; don't show it again.
+                if !prefs.pendingRankTitle.isEmpty {
+                    prefs.lastRankTitle = prefs.pendingRankTitle
+                }
+                prefs.pendingRankTitle = ""
+                prefs.pendingRankFull = ""
+            }
+            .environmentObject(theme)
+        }
         .task {
             guard dayManager.todayFacts.isEmpty else { return }
             isLoading = true

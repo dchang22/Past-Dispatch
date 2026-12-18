@@ -16,96 +16,81 @@ struct PromotionBannerView: View {
 
     var body: some View {
         ZStack {
-            // Full-screen dimmer + background color (no weird edges)
+            // Same background as the rest of the app (stars included in Arabian Nights)
             ThemedBackground()
 
-            Rectangle()
-                .fill(Color.black.opacity(show ? 0.55 : 0.0))
-                .ignoresSafeArea()
-                .animation(.easeInOut(duration: 0.22), value: show)
-
-            VStack(spacing: 18) {
+            VStack(spacing: 0) {
                 Spacer()
 
                 Text("PROMOTION")
-                    .font(.caption)
-                    .tracking(2)
-                    .foregroundColor(theme.current.textSecondary)
+                    .font(.caption.weight(.semibold))
+                    .tracking(3)
+                    .foregroundColor(theme.current.accent)
+
+                // HERO: a seal-like medallion with a one-shot spark burst
+                ZStack {
+                    // soft glow behind the medallion
+                    Circle()
+                        .fill(theme.current.accent.opacity(show ? 0.22 : 0.0))
+                        .frame(width: 190, height: 190)
+                        .blur(radius: 30)
+                        .animation(.easeOut(duration: 0.45), value: show)
+
+                    ParticleBurstView(startDate: startDate, accent: theme.current.accent)
+                        .frame(width: 280, height: 280)
+
+                    // Medallion: filled disc with a double gold ring
+                    Circle()
+                        .fill(theme.current.card)
+                        .frame(width: 132, height: 132)
+                        .overlay(Circle().stroke(theme.current.accent, lineWidth: 2))
+                        .overlay(Circle().inset(by: 7).stroke(theme.current.accent.opacity(0.45), lineWidth: 1))
+                        .shadow(color: .black.opacity(theme.current.shadowOpacity), radius: 12, y: 6)
+
+                    Group {
+                        if UIImage(named: logoAssetName) != nil {
+                            Image(logoAssetName)
+                                .resizable()
+                                .scaledToFit()
+                                .clipShape(Circle())
+                        } else {
+                            // Fallback until a logo image is added to Assets
+                            Image(systemName: "shield.fill")
+                                .resizable()
+                                .scaledToFit()
+                                .padding(8)
+                                .foregroundStyle(theme.current.accent)
+                        }
+                    }
+                    .frame(width: 70, height: 70)
+
+                    // Star "stamp"
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 26, weight: .bold))
+                        .foregroundStyle(theme.current.accent)
+                        .background(
+                            Circle().fill(theme.current.background).frame(width: 40, height: 40)
+                        )
+                        .offset(x: 48, y: 46)
+                        .scaleEffect(stamp ? 1.0 : 0.2)
+                        .opacity(stamp ? 1.0 : 0.0)
+                        .rotationEffect(.degrees(stamp ? 0 : -18))
+                        .animation(.spring(response: 0.32, dampingFraction: 0.68).delay(0.18), value: stamp)
+                }
+                .frame(height: 260)
 
                 Text(fullTitle)
-                    .font(.title)
-                    .bold()
+                    .font(.system(.largeTitle, design: .serif).weight(.bold))
                     .multilineTextAlignment(.center)
                     .foregroundColor(theme.current.textPrimary)
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, 24)
 
                 Text("You’ve been promoted to \(newRankTitleOnly).")
-                    .font(.subheadline)
+                    .font(.body)
                     .foregroundColor(theme.current.textSecondary)
+                    .padding(.top, 10)
 
-                // ✅ HERO: logo + “stamp” + burst
-                ZStack {
-                    RoundedRectangle(cornerRadius: 18)
-                        .fill(theme.current.card)
-                        .frame(height: 190)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 18)
-                                .stroke(theme.current.accent.opacity(0.35), lineWidth: 1)
-                        )
-
-                    // soft glow behind logo
-                    Circle()
-                        .fill(theme.current.accent.opacity(show ? 0.18 : 0.0))
-                        .frame(width: 160, height: 160)
-                        .blur(radius: 18)
-                        .animation(.easeOut(duration: 0.35), value: show)
-
-                    ZStack {
-                        // Logo in a circle “medallion”
-                        Circle()
-                            .fill(theme.current.background.opacity(0.35))
-                            .frame(width: 118, height: 118)
-                            .overlay(
-                                Circle().stroke(theme.current.accent.opacity(0.25), lineWidth: 1)
-                            )
-
-                        Group {
-                            if UIImage(named: logoAssetName) != nil {
-                                Image(logoAssetName)
-                                    .resizable()
-                                    .scaledToFit()
-                            } else {
-                                // Fallback until a logo image is added to Assets
-                                Image(systemName: "shield.fill")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .padding(10)
-                                    .foregroundStyle(theme.current.textPrimary)
-                            }
-                        }
-                        .frame(width: 74, height: 74)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-
-                        // Star “stamp”
-                        Image(systemName: "star.fill")
-                            .font(.system(size: 24, weight: .bold))
-                            .foregroundStyle(theme.current.accent)
-                            .offset(x: 42, y: 40)
-                            .scaleEffect(stamp ? 1.0 : 0.2)
-                            .opacity(stamp ? 1.0 : 0.0)
-                            .rotationEffect(.degrees(stamp ? 0 : -18))
-                            .animation(.spring(response: 0.32, dampingFraction: 0.68).delay(0.18), value: stamp)
-                    }
-
-                    // Burst sparks (one-shot, not an endless spinner)
-                    ParticleBurstView(
-                        startDate: startDate,
-                        accent: theme.current.accent
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
-                    .padding(.horizontal, 14)
-                }
-                .padding(.horizontal, 22)
+                Spacer()
 
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) { show = false }
@@ -121,14 +106,14 @@ struct PromotionBannerView: View {
                         .foregroundColor(theme.current.onAccent)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
-                .padding(.horizontal, 22)
-
-                Spacer()
+                .padding(.horizontal, 24)
+                .padding(.bottom, 24)
             }
-            .scaleEffect(show ? 1.0 : 0.92)
+            .scaleEffect(show ? 1.0 : 0.94)
             .opacity(show ? 1.0 : 0.0)
             .animation(.spring(response: 0.40, dampingFraction: 0.86), value: show)
         }
+        .preferredColorScheme(theme.current.colorScheme)
         .onAppear {
             startDate = Date()
             show = true
