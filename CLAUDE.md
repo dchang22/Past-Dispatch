@@ -8,7 +8,7 @@ of short-form video. The look is a newspaper, not a generic app.
 
 | Term | Meaning | Not |
 |---|---|---|
-| **Dispatch** | The daily set of 10 briefs. "Today's Dispatch", "Dispatch No. 214". The app is named after it. Capitalized. | edition, feed, daily facts, bits |
+| **Dispatch** | The daily set of 10 briefs; internally, each daily release is "a Dispatch". In the app: "Today's Dispatch". The masthead number reads just "No. 214" (not "Dispatch No."). Capitalized. | edition, feed, daily facts, bits |
 | **brief** | One item in a Dispatch: a headline plus a 4–6 sentence body (~75–100 words). "10 briefs", "Save this brief". Lowercase. | fact, article, story, bit, card |
 | **clippings** | Briefs the reader saved (the Saved tab). | favorites, bookmarks |
 | **back issues** | Past Dispatches (future feature). | archive, history |

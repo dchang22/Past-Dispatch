@@ -103,7 +103,7 @@ struct TodayView: View {
             HStack {
                 Text(EditionDate.long())
                 Spacer()
-                Text("DISPATCH NO. \(editionNumber)")
+                Text("No. \(editionNumber)")
             }
             .font(Typo.meta)
             .tracking(0.8)
