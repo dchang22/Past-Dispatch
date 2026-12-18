@@ -40,22 +40,28 @@ let rankLadder: [Rank] = [
 
 /// All rank math in one place: which rank, how many stars, and the display title.
 struct RankProgress {
-    static let readsPerRank = 10
+    /// Facts a reader must read to move up one rank.
+    static let readsPerRank = 100
 
     let userName: String
     let fullTitle: String
     let titleOnly: String
+    let rankIndex: Int
+    let stars: Int
+    let totalReads: Int
 
     init(userName: String, totalReads: Int, ladder: [Rank] = rankLadder) {
         let trimmed = userName.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = trimmed.isEmpty ? "You" : trimmed
 
         let safeReads = max(0, totalReads)
-        let rankIndex = min(safeReads / Self.readsPerRank, ladder.count - 1)
-        let stars = min(3, max(1, (safeReads % Self.readsPerRank) / 3 + 1))
+        let index = min(safeReads / Self.readsPerRank, ladder.count - 1)
+        // 1–3 stars show progress through the current rank (each third of the way earns a star).
+        let intoRank = safeReads - index * Self.readsPerRank
+        let starCount = min(3, intoRank * 3 / Self.readsPerRank + 1)
 
-        let rank = ladder[rankIndex]
-        let starString = String(repeating: "★", count: stars)
+        let rank = ladder[index]
+        let starString = String(repeating: "★", count: starCount)
 
         switch rank.style {
         case .prefix:
@@ -66,5 +72,25 @@ struct RankProgress {
 
         self.titleOnly = rank.title
         self.userName = name
+        self.rankIndex = index
+        self.stars = starCount
+        self.totalReads = safeReads
+    }
+
+    var isTopRank: Bool { rankIndex >= rankLadder.count - 1 }
+
+    /// Facts read toward the next rank, and how many that rank needs.
+    var progressToNext: (done: Int, needed: Int) {
+        if isTopRank { return (Self.readsPerRank, Self.readsPerRank) }
+        return (totalReads - rankIndex * Self.readsPerRank, Self.readsPerRank)
+    }
+
+    var nextRank: Rank? { isTopRank ? nil : rankLadder[rankIndex + 1] }
+
+    /// Total facts needed to reach the rank at `index`.
+    static func readsRequired(forRankAt index: Int) -> Int { index * readsPerRank }
+
+    static func index(ofTitle title: String) -> Int? {
+        rankLadder.firstIndex { $0.title == title }
     }
 }

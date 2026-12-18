@@ -22,11 +22,7 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                theme.current.background.ignoresSafeArea()
-
-                if theme.nightModeOn {
-                    StarryBackground().allowsHitTesting(false)
-                }
+                ThemedBackground()
 
                 VStack(spacing: 16) {
 
@@ -38,6 +34,7 @@ struct TodayView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(streakLabel)
                                     .font(.headline)
+                                    .foregroundColor(theme.current.textPrimary)
                                 Text("Best \(streak.bestStreak)")
                                     .font(.caption)
                                     .foregroundColor(theme.current.textSecondary)
@@ -47,6 +44,7 @@ struct TodayView: View {
 
                             Text(rankProgress.fullTitle)
                                 .font(.headline)
+                                .foregroundColor(theme.current.textPrimary)
                                 .multilineTextAlignment(.trailing)
                         }
 
@@ -93,6 +91,7 @@ struct TodayView: View {
                             } header: {
                                 HStack {
                                     Text("Today’s Bits")
+                                        .foregroundColor(theme.current.textPrimary)
                                     Spacer()
                                     Text("Read \(dayManager.readTodayCount)/\(dayManager.dailyTotal)")
                                         .font(.caption)

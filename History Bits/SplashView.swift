@@ -12,7 +12,7 @@ struct SplashView: View {
     @State private var fadeOut = false
     var body: some View {
         ZStack {
-            theme.current.background.ignoresSafeArea()
+            ThemedBackground()
             GeometryReader { geo in
                 VStack(spacing: 16) {
                     // Helmet with an animated "bite"

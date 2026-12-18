@@ -7,8 +7,7 @@ struct OnboardingView: View {
     @EnvironmentObject var theme: ThemeManager
 
     @State private var localUsername: String = ""
-    @State private var style: ThemeStyle = .warmVintage
-    @State private var nightMode = false
+    @State private var style: ThemeStyle = .arabianNights
     @State private var wantsNotifications = true
     @State private var time: Date = PreferencesStore.default9AM
 
@@ -27,15 +26,15 @@ struct OnboardingView: View {
                     Picker("Style", selection: $style) {
                         ForEach(ThemeStyle.allCases) { Text($0.title).tag($0) }
                     }
-
-                    Toggle("Night Mode", isOn: $nightMode)
                 }
+                .listRowBackground(theme.current.card)
 
                 Section("Daily reminder") {
                     Toggle("Enable notifications", isOn: $wantsNotifications)
                     DatePicker("Notify me at", selection: $time, displayedComponents: .hourAndMinute)
                         .disabled(!wantsNotifications)
                 }
+                .listRowBackground(theme.current.card)
 
                 Section {
                     Button {
@@ -46,20 +45,23 @@ struct OnboardingView: View {
                     }
                     .disabled(trimmedUsername.isEmpty)
                 }
+                .listRowBackground(theme.current.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(ThemedBackground())
             .navigationTitle("History Bits")
+            .themedNavBar(theme.current)
         }
+        .tint(theme.current.accent)
         .onAppear {
             localUsername = prefs.username
             style = theme.style
-            nightMode = theme.nightModeOn
             time = prefs.notificationTime
             wantsNotifications = true
         }
         // Preview the look live while choosing.
         .onChange(of: style) { theme.style = $0 }
-        .onChange(of: nightMode) { theme.nightModeOn = $0 }
-        .preferredColorScheme(nightMode ? .dark : .light)
+        .preferredColorScheme(theme.current.colorScheme)
     }
 
     private func finish() {
@@ -67,7 +69,6 @@ struct OnboardingView: View {
         prefs.notificationTime = time
         prefs.notificationsEnabled = wantsNotifications
         theme.style = style
-        theme.nightModeOn = nightMode
 
         if wantsNotifications {
             Task {

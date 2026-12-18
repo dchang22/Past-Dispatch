@@ -8,17 +8,13 @@ struct SavedView: View {
         NavigationStack {
             ZStack {
                 // BACKGROUND LAYERS
-                theme.current.background.ignoresSafeArea()
-                if theme.nightModeOn {
-                    StarryBackground()
-                        .allowsHitTesting(false)
-                        .transition(.opacity)
-                }
+                ThemedBackground()
 
                 // CONTENT
                 if dayManager.savedFacts.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "bookmark").font(.largeTitle)
+                            .foregroundColor(theme.current.textSecondary)
                         Text("No saved facts yet")
                             .foregroundColor(theme.current.textSecondary)
                     }
@@ -48,7 +44,7 @@ struct SavedView: View {
                     }
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
-                    .background(theme.current.background)
+                    .background(Color.clear)
                 }
             }
             .navigationTitle("Saved")

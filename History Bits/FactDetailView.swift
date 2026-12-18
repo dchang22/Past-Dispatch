@@ -11,7 +11,7 @@ struct FactDetailView: View {
     var body: some View {
         ZStack {
             // Full-screen background (fixes side white bars)
-            theme.current.background.ignoresSafeArea()
+            ThemedBackground()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -75,6 +75,8 @@ struct FactDetailView: View {
                         )
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(theme.current.accent)
+                    .foregroundStyle(theme.current.onAccent)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
@@ -89,8 +91,7 @@ struct FactDetailView: View {
                                       bestStreak: streak.bestStreak)
             }
         }
-        .toolbarBackground(theme.current.background, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
+        .themedNavBar(theme.current)
         .navigationTitle("Fact")
         .navigationBarTitleDisplayMode(.inline)
     }

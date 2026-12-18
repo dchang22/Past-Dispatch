@@ -30,7 +30,7 @@ struct RootView: View {
                     .tabItem { Label("Settings", systemImage: "gearshape") }
             }
             .environmentObject(theme)
-            .preferredColorScheme(theme.nightModeOn ? .dark : .light)
+            .preferredColorScheme(theme.current.colorScheme)
             .background(theme.current.background.ignoresSafeArea())
             .tint(theme.current.accent)
 

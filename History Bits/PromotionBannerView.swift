@@ -17,7 +17,7 @@ struct PromotionBannerView: View {
     var body: some View {
         ZStack {
             // Full-screen dimmer + background color (no weird edges)
-            theme.current.background.ignoresSafeArea()
+            ThemedBackground()
 
             Rectangle()
                 .fill(Color.black.opacity(show ? 0.55 : 0.0))
@@ -118,7 +118,7 @@ struct PromotionBannerView: View {
                         .frame(maxWidth: .infinity)
                         .padding()
                         .background(theme.current.accent)
-                        .foregroundColor(.black.opacity(0.85))
+                        .foregroundColor(theme.current.onAccent)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
                 .padding(.horizontal, 22)

@@ -54,12 +54,16 @@ final class DailyFactsManager: ObservableObject {
 
         prefs.incrementFactsReadTotal()
 
-        // Only announce a promotion when the TITLE changes (stars alone don't trigger it).
+        // Only announce a promotion when the reader moves UP to a new title (stars alone don't count).
         let progress = RankProgress(userName: prefs.username, totalReads: prefs.factsReadTotal)
-        if progress.titleOnly != prefs.lastRankTitle {
+        let lastIndex = RankProgress.index(ofTitle: prefs.lastRankTitle) ?? -1
+        if progress.rankIndex > lastIndex {
             prefs.pendingRankTitle = progress.titleOnly
             prefs.pendingRankFull = progress.fullTitle
             // TodayView shows the banner, then sets lastRankTitle and clears the pending values.
+        } else if progress.rankIndex < lastIndex {
+            // The rules changed (e.g. more facts per rank): quietly adjust, no banner.
+            prefs.lastRankTitle = progress.titleOnly
         }
         return true
     }

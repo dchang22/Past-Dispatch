@@ -1,44 +1,73 @@
 import SwiftUI
 import Combine
 
-// MARK: - Public API (usage tips)
-// Add ThemeManager once (App or RootView) and pass .environmentObject(theme).
-// On screens: .preferredColorScheme(theme.nightModeOn ? .dark : .light)
-//             .background(theme.current.background.ignoresSafeArea())
-//             .tint(theme.current.accent)
-// Lists:      .scrollContentBackground(.hidden) + .listRowBackground(theme.current.card)
-// Nav bars:   .toolbarBackground(theme.current.background, for: .navigationBar)
-//             .toolbarBackground(.visible, for: .navigationBar)
+// MARK: - Usage
+// ThemeManager is injected once in RootView with .environmentObject(theme).
+// Screens paint their background with ThemedBackground() and take colors from theme.current.
+// Each theme decides whether it is dark (so system text turns light) and whether it shows stars.
 
 public final class ThemeManager: ObservableObject {
     public static let shared = ThemeManager()
 
-    @AppStorage("hb.themeStyle") public var styleRaw: Int = ThemeStyle.warmVintage.rawValue { didSet { objectWillChange.send() } }
-    @AppStorage("hb.nightModeOn") public var nightModeOn: Bool = false { didSet { objectWillChange.send() } }
+    @AppStorage("hb.themeStyle") public var styleRaw: Int = ThemeStyle.arabianNights.rawValue {
+        didSet { objectWillChange.send() }
+    }
+
+    // Kept only to carry over the old "Night Mode" switch (see init).
+    @AppStorage("hb.nightModeOn") private var legacyNightModeOn: Bool = false
+    @AppStorage("hb.themeMigrated.v2") private var migratedV2: Bool = false
+
+    init() {
+        // The old "Modern Academic + Night Mode" combination is now the Arabian Nights theme.
+        if !migratedV2 {
+            if legacyNightModeOn && styleRaw == ThemeStyle.academicBlue.rawValue {
+                styleRaw = ThemeStyle.arabianNights.rawValue
+            }
+            legacyNightModeOn = false
+            migratedV2 = true
+        }
+    }
 
     public var style: ThemeStyle {
-        get { ThemeStyle(rawValue: styleRaw) ?? .warmVintage }
+        get { ThemeStyle(rawValue: styleRaw) ?? .arabianNights }
         set { styleRaw = newValue.rawValue }
     }
 
-    public var current: ThemePalette {
-        switch style {
-        case .warmVintage:
-            return nightModeOn ? .warmVintageDark : .warmVintageLight
-        case .modernAcademic:
-            return nightModeOn ? .modernAcademicDark : .modernAcademicLight
-        }
-    }
+    public var current: ThemePalette { style.palette }
 }
 
 public enum ThemeStyle: Int, CaseIterable, Identifiable {
-    case warmVintage = 0
-    case modernAcademic = 1
+    // Raw values are stored on the device; 0 and 1 were the old Warm Vintage and Modern Academic.
+    case versailles = 0
+    case academicBlue = 1
+    case arabianNights = 2
+
     public var id: Int { rawValue }
+
+    /// Order shown in pickers.
+    public static var allCases: [ThemeStyle] { [.arabianNights, .academicBlue, .versailles] }
+
     public var title: String {
         switch self {
-        case .warmVintage: return "Warm Vintage"
-        case .modernAcademic: return "Modern Academic"
+        case .arabianNights: return "Arabian Nights"
+        case .academicBlue:  return "Academic Blue"
+        case .versailles:    return "Versailles"
+        }
+    }
+
+    public var subtitle: String {
+        switch self {
+        case .arabianNights: return "Midnight indigo, gold, and starlight"
+        case .academicBlue:  return "Navy and scholar's gold"
+        case .versailles:    return "Ivory, royal blue, and gilding"
+        }
+    }
+
+    public var palette: ThemePalette {
+        switch self {
+        case .arabianNights: return .arabianNights
+        case .academicBlue:  return .academicBlue
+        case .versailles:    return .versailles
         }
     }
 }
@@ -48,57 +77,82 @@ public struct ThemePalette {
     public var card: Color
     public var textPrimary: Color
     public var textSecondary: Color
-    public var accent: Color
+    public var accent: Color         // links, buttons, highlights
+    public var onAccent: Color       // text drawn on top of `accent`
     public var separator: Color
     public var shadowOpacity: Double
-    public var statAccent: Color   // NEW: for counters like “reads left”
+    public var statAccent: Color     // counters and small highlights
+    public var isDark: Bool          // dark themes make system text and controls light
+    public var showsStars: Bool
+    public var starColor: Color
 
-    // MARK: Warm Vintage — parchment + oxblood
-    public static let warmVintageLight = ThemePalette(
-        background: Color(hex: "#F2EAD3"),
-        card:       Color(hex: "#EAD7BB"),
-        textPrimary: Color(hex: "#2B2B2B"),
-        textSecondary: Color.black.opacity(0.60),
-        accent:     Color(hex: "#8B1E3F"),
-        separator:  Color.black.opacity(0.10),
-        shadowOpacity: 0.20,
-        statAccent: Color(hex: "#CDAF72") // warm gold for “reads left”
-    )
+    public var colorScheme: ColorScheme { isDark ? .dark : .light }
 
-    public static let warmVintageDark = ThemePalette(
-        background: Color(hex: "#12100E"),
-        card:       Color(hex: "#1C1713"),
-        textPrimary: Color(hex: "#EDE6D9"),
-        textSecondary: Color.white.opacity(0.72),
-        accent:     Color(hex: "#E04E5A"),
-        separator:  Color.white.opacity(0.12),
+    // MARK: Arabian Nights — midnight indigo, cream text, gold, starlight
+    public static let arabianNights = ThemePalette(
+        background:    Color(hex: "#0B1026"),
+        card:          Color(hex: "#161C3D"),
+        textPrimary:   Color(hex: "#F3E9D2"),
+        textSecondary: Color(hex: "#F3E9D2").opacity(0.70),
+        accent:        Color(hex: "#E3B04B"),
+        onAccent:      Color(hex: "#1A1405"),
+        separator:     Color.white.opacity(0.12),
         shadowOpacity: 0.35,
-        statAccent: Color(hex: "#D8B56A")
+        statAccent:    Color(hex: "#E3B04B"),
+        isDark:        true,
+        showsStars:    true,
+        starColor:     Color(hex: "#F6E7B8")
     )
 
-    // MARK: Modern Academic — royal/navy + yellow
-    // Light/primary variant uses a deep navy background with readable light text.
-    public static let modernAcademicLight = ThemePalette(
-        background: Color(hex: "#0A2540"),     // royal/navy blue
-        card:       Color(hex: "#0F2E57"),     // slightly lighter navy for cards
-        textPrimary: Color(hex: "#F4F6F8"),    // near-white
+    // MARK: Academic Blue — navy and scholar's gold
+    public static let academicBlue = ThemePalette(
+        background:    Color(hex: "#0A2540"),
+        card:          Color(hex: "#0F2E57"),
+        textPrimary:   Color(hex: "#F4F6F8"),
         textSecondary: Color.white.opacity(0.78),
-        accent:     Color(hex: "#FFD54A"),     // gold/yellow accents
-        separator:  Color.white.opacity(0.12),
+        accent:        Color(hex: "#FFD54A"),
+        onAccent:      Color(hex: "#0A2540"),
+        separator:     Color.white.opacity(0.12),
         shadowOpacity: 0.18,
-        statAccent: Color(hex: "#FFD54A")      // yellow for “reads left”
+        statAccent:    Color(hex: "#FFD54A"),
+        isDark:        true,
+        showsStars:    false,
+        starColor:     .clear
     )
 
-    public static let modernAcademicDark = ThemePalette(
-        background: Color(hex: "#061A30"),     // darker navy
-        card:       Color(hex: "#0B223D"),
-        textPrimary: Color(hex: "#E7EAF0"),
-        textSecondary: Color.white.opacity(0.76),
-        accent:     Color(hex: "#FFDF6E"),
-        separator:  Color.white.opacity(0.12),
-        shadowOpacity: 0.26,
-        statAccent: Color(hex: "#FFDF6E")
+    // MARK: Versailles — ivory, royal blue, gilding
+    public static let versailles = ThemePalette(
+        background:    Color(hex: "#FBF8F1"),
+        card:          Color(hex: "#F1EADB"),
+        textPrimary:   Color(hex: "#1E1E24"),
+        textSecondary: Color(hex: "#1E1E24").opacity(0.62),
+        accent:        Color(hex: "#1B2F6B"),
+        onAccent:      Color.white,
+        separator:     Color.black.opacity(0.10),
+        shadowOpacity: 0.12,
+        statAccent:    Color(hex: "#B08D2E"),
+        isDark:        false,
+        showsStars:    false,
+        starColor:     .clear
     )
+}
+
+// MARK: - Background
+
+/// The full-screen background for a theme: its color, plus stars when the theme has them.
+struct ThemedBackground: View {
+    @EnvironmentObject var theme: ThemeManager
+
+    var body: some View {
+        ZStack {
+            theme.current.background
+            if theme.current.showsStars {
+                StarryBackground(color: theme.current.starColor)
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
 }
 
 // MARK: - Helpers
@@ -111,11 +165,12 @@ public extension View {
             .shadow(color: Color.black.opacity(theme.shadowOpacity), radius: 12, x: 0, y: 6)
     }
 
-    /// Avoid white nav bars with NavigationStack
+    /// Avoid white nav bars with NavigationStack, and keep the bar's text readable.
     func themedNavBar(_ theme: ThemePalette) -> some View {
         self
             .toolbarBackground(theme.background, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(theme.colorScheme, for: .navigationBar)
     }
 }
 

@@ -42,6 +42,32 @@ struct SettingsView: View {
                 }
                 .listRowBackground(theme.current.background)
 
+                // MARK: Rank
+                Section(header: Text("Rank").foregroundColor(theme.current.textPrimary)) {
+                    NavigationLink {
+                        RanksView()
+                    } label: {
+                        let progress = RankProgress(userName: appPrefs.username, totalReads: appPrefs.factsReadTotal)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(progress.fullTitle)
+                                .foregroundColor(theme.current.textPrimary)
+                            if let next = progress.nextRank {
+                                let p = progress.progressToNext
+                                Text("\(p.needed - p.done) facts to \(next.title) · See all ranks")
+                                    .font(.caption)
+                                    .foregroundColor(theme.current.textSecondary)
+                            } else {
+                                Text("Highest rank reached · See all ranks")
+                                    .font(.caption)
+                                    .foregroundColor(theme.current.textSecondary)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    .listRowBackground(theme.current.card)
+                }
+                .listRowBackground(theme.current.background)
+
                 // MARK: Notifications
                 Section(header: Text("Notifications").foregroundColor(theme.current.textPrimary)) {
 
@@ -104,13 +130,6 @@ struct SettingsView: View {
                         }
                     }
                     .listRowBackground(theme.current.card)
-
-                    Toggle("Night Mode", isOn: Binding(
-                        get: { ThemeManager.shared.nightModeOn },
-                        set: { ThemeManager.shared.nightModeOn = $0 }
-                    ))
-                    .foregroundColor(theme.current.textPrimary)
-                    .listRowBackground(theme.current.card)
                 }
                 .listRowBackground(theme.current.background)
 
@@ -154,7 +173,7 @@ struct SettingsView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(theme.current.background)
+            .background(ThemedBackground())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -221,9 +240,6 @@ struct TimeDialView: View {
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var notifier: NotificationManager
 
-    private var forceDarkWheel: Bool {
-        ThemeManager.shared.style == .modernAcademic || ThemeManager.shared.nightModeOn
-    }
 
     var body: some View {
         NavigationStack {
@@ -237,7 +253,7 @@ struct TimeDialView: View {
                     .datePickerStyle(.wheel)
                     .labelsHidden()
                     .frame(maxHeight: 180)
-                    .environment(\.colorScheme, forceDarkWheel ? .dark : .light)
+                    .environment(\.colorScheme, theme.current.colorScheme)
 
                 let comps = Calendar.current.dateComponents([.hour, .minute], from: time)
                 Text(notifier.blurbForTime(hour: comps.hour ?? 0, minute: comps.minute ?? 0))
@@ -255,13 +271,13 @@ struct TimeDialView: View {
                         .frame(maxWidth: .infinity)
                         .padding()
                         .background(theme.current.accent)
-                        .foregroundColor(.black.opacity(0.85))
+                        .foregroundColor(theme.current.onAccent)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
                 .padding(.horizontal)
             }
             .padding()
-            .background(theme.current.background.ignoresSafeArea())
+            .background(ThemedBackground())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -276,30 +292,56 @@ struct TimeDialView: View {
     }
 }
 
-// Put this here if you don’t already have it elsewhere
+/// Pick a theme. Each row shows the theme's own colors.
 struct StyleSelectionView: View {
     @EnvironmentObject var theme: ThemeManager
 
     var body: some View {
         List {
             ForEach(ThemeStyle.allCases) { style in
-                HStack {
-                    Text(style.title)
-                        .foregroundColor(theme.current.textPrimary)
+                let palette = style.palette
+                HStack(spacing: 14) {
+                    // Mini preview of the theme
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8).fill(palette.background)
+                        if palette.showsStars {
+                            StarryBackground(color: palette.starColor)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            RoundedRectangle(cornerRadius: 2).fill(palette.textPrimary).frame(width: 26, height: 4)
+                            RoundedRectangle(cornerRadius: 2).fill(palette.textSecondary).frame(width: 20, height: 3)
+                            RoundedRectangle(cornerRadius: 2).fill(palette.accent).frame(width: 14, height: 4)
+                        }
+                    }
+                    .frame(width: 48, height: 48)
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.current.separator, lineWidth: 1))
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(style.title)
+                            .font(.system(.body, design: .serif).weight(.semibold))
+                            .foregroundColor(theme.current.textPrimary)
+                        Text(style.subtitle)
+                            .font(.caption)
+                            .foregroundColor(theme.current.textSecondary)
+                    }
+
                     Spacer()
-                    if style == ThemeManager.shared.style {
+
+                    if style == theme.style {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundColor(theme.current.accent)
                     }
                 }
+                .padding(.vertical, 4)
                 .contentShape(Rectangle())
-                .onTapGesture { ThemeManager.shared.style = style }
+                .onTapGesture { theme.style = style }
                 .listRowBackground(theme.current.card)
             }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(theme.current.background)
+        .background(ThemedBackground())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
