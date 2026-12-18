@@ -162,7 +162,7 @@ struct SettingsView: View {
                     Button("Send test notification in 5 seconds") {
                         Task {
                             _ = await notifier.requestAuthorization()
-                            await notifier.scheduleOneOff(in: 5, body: "Your daily history bit awaits.")
+                            await notifier.scheduleOneOff(in: 5, body: "Today’s edition is ready.")
                         }
                     }
                     .tint(theme.current.accent)

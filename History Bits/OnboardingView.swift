@@ -49,7 +49,7 @@ struct OnboardingView: View {
             }
             .scrollContentBackground(.hidden)
             .background(ThemedBackground())
-            .navigationTitle("History Bits")
+            .navigationTitle(Brand.name)
             .themedNavBar(theme.current)
         }
         .tint(theme.current.accent)

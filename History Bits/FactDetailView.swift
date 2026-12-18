@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// A single story, laid out like a printed article.
 struct FactDetailView: View {
     let fact: Fact
     @EnvironmentObject var dayManager: DailyFactsManager
@@ -8,78 +9,95 @@ struct FactDetailView: View {
     @EnvironmentObject var streak: StreakStore
     @EnvironmentObject var theme: ThemeManager
 
+    private var section: String { fact.tags?.first ?? "History" }
+
     var body: some View {
         ZStack {
-            // Full-screen background (fixes side white bars)
             ThemedBackground()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    Kicker(text: (fact.tags ?? [section]).joined(separator: "  ·  "))
 
                     Text(fact.title)
-                        .font(.title)
-                        .bold()
+                        .font(Typo.articleHead)
                         .foregroundColor(theme.current.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    // Byline
+                    VStack(alignment: .leading, spacing: 8) {
+                        Rule()
+                        HStack {
+                            Text(Brand.name.uppercased())
+                                .font(Typo.kicker)
+                                .tracking(1.6)
+                            Spacer()
+                            Text(EditionDate.long())
+                                .font(Typo.meta)
+                        }
+                        .foregroundColor(theme.current.textSecondary)
+                        Rule(opacity: 0.35)
+                    }
 
                     Text(fact.body)
-                        .font(.body)
+                        .font(Typo.body)
+                        .lineSpacing(6)
                         .foregroundColor(theme.current.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 4)
 
                     // Source link (only real http/https)
                     if let url = fact.sourceURL,
                        let scheme = url.scheme?.lowercased(),
                        scheme == "http" || scheme == "https" {
-
                         Link(destination: url) {
-                            HStack(spacing: 10) {
-                                Image(systemName: "link")
-                                Text("Source")
-                                    .font(.subheadline)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption)
-                                    .foregroundColor(theme.current.textSecondary)
-                            }
-                            .foregroundColor(theme.current.textPrimary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 12)
-                            .frame(maxWidth: .infinity)
-                            .background(theme.current.card)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            Text("Source  ↗")
+                                .font(Typo.meta.weight(.semibold))
+                                .underline()
+                                .foregroundColor(theme.current.accent)
                         }
-                        .tint(theme.current.accent)
                     }
 
-                    HStack(spacing: 12) {
-                        Button {
-                            dayManager.toggleSaved(fact)
-                            achievements.checkAll(
-                                savedCount: dayManager.saved.count,
-                                streak: nil,
-                                bestStreak: nil
-                            )
-                        } label: {
-                            Label(
-                                dayManager.isSaved(fact) ? "Saved" : "Save",
-                                systemImage: dayManager.isSaved(fact) ? "bookmark.fill" : "bookmark"
-                            )
-                        }
+                    Text("✦")
+                        .foregroundColor(theme.current.accent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 8)
 
-                        ShareLink(items: [shareText]) {
-                            Label("Share", systemImage: "square.and.arrow.up")
-                        }
-                        .simultaneousGesture(
-                            TapGesture().onEnded {
-                                achievements.markSharedOnce()
+                    // Actions, set as a simple ruled line rather than big buttons
+                    VStack(spacing: 0) {
+                        Rule(opacity: 0.35)
+                        HStack(spacing: 28) {
+                            Button {
+                                dayManager.toggleSaved(fact)
+                                achievements.checkAll(
+                                    savedCount: dayManager.saved.count,
+                                    streak: nil,
+                                    bestStreak: nil
+                                )
+                            } label: {
+                                Label(dayManager.isSaved(fact) ? "Saved" : "Save",
+                                      systemImage: dayManager.isSaved(fact) ? "bookmark.fill" : "bookmark")
                             }
-                        )
+
+                            ShareLink(items: [shareText]) {
+                                Label("Share", systemImage: "square.and.arrow.up")
+                            }
+                            .simultaneousGesture(
+                                TapGesture().onEnded { achievements.markSharedOnce() }
+                            )
+
+                            Spacer()
+                        }
+                        .font(.system(.subheadline, design: .serif).weight(.semibold))
+                        .foregroundColor(theme.current.accent)
+                        .padding(.vertical, 14)
+                        Rule(opacity: 0.35)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(theme.current.accent)
-                    .foregroundStyle(theme.current.onAccent)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+                .padding(.horizontal, 22)
+                .padding(.top, 8)
+                .padding(.bottom, 40)
             }
         }
         // Single source of truth for reads, streaks and promotions
@@ -91,12 +109,13 @@ struct FactDetailView: View {
                                       bestStreak: streak.bestStreak)
             }
         }
+        .toolbar(.visible, for: .navigationBar)
         .themedNavBar(theme.current)
-        .navigationTitle("Fact")
+        .navigationTitle(section)
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var shareText: String {
-        "History Bits — \(fact.title)\n\(fact.body)"
+        "From \(Brand.name): \(fact.title)\n\n\(fact.body)"
     }
 }

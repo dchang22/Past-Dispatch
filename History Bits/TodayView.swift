@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Today's edition, laid out like the front page of a newspaper.
 struct TodayView: View {
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var factStore: FactStore
@@ -15,8 +16,19 @@ struct TodayView: View {
     @State private var promoFull = ""
     @State private var promoTitleOnly = ""
 
+    /// The day this reader received their first edition; editions are numbered from it.
+    @AppStorage("pd.firstEditionDate") private var firstEditionDate: Double = 0
+
     private var rankProgress: RankProgress {
         RankProgress(userName: prefs.username, totalReads: prefs.factsReadTotal)
+    }
+
+    private var editionNumber: Int {
+        guard firstEditionDate > 0 else { return 1 }
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: Date(timeIntervalSince1970: firstEditionDate))
+        let days = cal.dateComponents([.day], from: start, to: cal.startOfDay(for: Date())).day ?? 0
+        return max(1, days + 1)
     }
 
     var body: some View {
@@ -24,105 +36,41 @@ struct TodayView: View {
             ZStack {
                 ThemedBackground()
 
-                VStack(spacing: 16) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        masthead
 
-                    // Header card
-                    VStack(spacing: 8) {
-                        HStack(spacing: 12) {
-                            Text("🔥").font(.title2)
+                        if isLoading {
+                            ProgressView()
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 60)
+                        } else {
+                            ForEach(Array(dayManager.todayFacts.enumerated()), id: \.element.id) { index, fact in
+                                NavigationLink {
+                                    FactDetailView(fact: fact)
+                                } label: {
+                                    ArticleRow(fact: fact,
+                                               isLead: index == 0,
+                                               isRead: dayManager.hasRead(fact))
+                                }
+                                .buttonStyle(.plain)
 
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(streakLabel)
-                                    .font(.headline)
-                                    .foregroundColor(theme.current.textPrimary)
-                                Text("Best \(streak.bestStreak)")
-                                    .font(.caption)
-                                    .foregroundColor(theme.current.textSecondary)
+                                Rule(opacity: index == 0 ? 1 : 0.35)
                             }
 
-                            Spacer()
-
-                            Text(rankProgress.fullTitle)
-                                .font(.headline)
-                                .foregroundColor(theme.current.textPrimary)
-                                .multilineTextAlignment(.trailing)
-                        }
-
-                        if dayManager.hasReadAllToday {
-                            Text("You’ve read all of today’s bits.")
-                                .font(.caption)
-                                .foregroundColor(theme.current.textSecondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                            endOfEdition
                         }
                     }
-                    .padding()
-                    .background(theme.current.card)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                    .shadow(radius: 6)
-
-                    // Daily list
-                    if isLoading {
-                        ProgressView("Loading facts…")
-                    } else {
-                        List {
-                            Section {
-                                ForEach(dayManager.todayFacts) { fact in
-                                    let wasRead = dayManager.hasRead(fact)
-
-                                    NavigationLink {
-                                        FactDetailView(fact: fact)
-                                    } label: {
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            Text(fact.title)
-                                                .font(.headline)
-                                                .foregroundColor(
-                                                    wasRead ? theme.current.textSecondary : theme.current.textPrimary
-                                                )
-
-                                            Text(fact.body)
-                                                .font(.subheadline)
-                                                .lineLimit(3)
-                                                .foregroundColor(theme.current.textSecondary.opacity(wasRead ? 0.6 : 1))
-                                        }
-                                        .padding(.vertical, 6)
-                                    }
-                                    .listRowBackground(theme.current.card)
-                                }
-                            } header: {
-                                HStack {
-                                    Text("Today’s Bits")
-                                        .foregroundColor(theme.current.textPrimary)
-                                    Spacer()
-                                    Text("Read \(dayManager.readTodayCount)/\(dayManager.dailyTotal)")
-                                        .font(.caption)
-                                        .foregroundColor(theme.current.textSecondary)
-                                }
-                                .textCase(nil)
-                            }
-                        }
-                        .listStyle(.insetGrouped)
-                        .scrollContentBackground(.hidden)
-                    }
-
-                    Spacer()
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 40)
                 }
-                .padding()
             }
-            // Show a promotion earned while reading once the reader is back on this list
-            // (this fires again when returning from a fact, so it never interrupts reading).
+            // Show a promotion earned while reading once the reader is back on this page
+            // (this fires again when returning from a story, so it never interrupts reading).
             .onAppear(perform: showPendingPromotionIfNeeded)
-            .navigationTitle("History Bits")
-            #if DEBUG
-            .toolbar {
-                Button("Test Promotion") {
-                    promoFull = rankProgress.fullTitle
-                    promoTitleOnly = rankProgress.titleOnly
-                    showPromotion = true
-                }
-            }
-            #endif
+            .toolbar(.hidden, for: .navigationBar)
         }
-        // Full-screen promotion (covers the tab bar and toolbar)
+        // Full-screen promotion (covers the tab bar)
         .fullScreenCover(isPresented: $showPromotion) {
             PromotionBannerView(
                 fullTitle: promoFull,
@@ -139,12 +87,85 @@ struct TodayView: View {
             .environmentObject(theme)
         }
         .task {
+            if firstEditionDate == 0 { firstEditionDate = Date().timeIntervalSince1970 }
             guard dayManager.todayFacts.isEmpty else { return }
             isLoading = true
             await factStore.loadFacts()
             await dayManager.initializeIfNeeded(with: factStore.facts)
             isLoading = false
         }
+    }
+
+    // MARK: - Masthead
+
+    private var masthead: some View {
+        VStack(spacing: 10) {
+            HStack {
+                Text(EditionDate.long())
+                Spacer()
+                Text("No. \(editionNumber)")
+            }
+            .font(Typo.meta)
+            .tracking(0.8)
+            .foregroundColor(theme.current.textSecondary)
+
+            Rule()
+
+            Text(Brand.name)
+                .font(Typo.masthead)
+                .foregroundColor(theme.current.textPrimary)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+                .padding(.vertical, 2)
+
+            DoubleRule()
+
+            // Reader line: rank, streak, progress through today's edition
+            HStack(spacing: 6) {
+                Text(rankProgress.fullTitle)
+                    .foregroundColor(theme.current.textPrimary)
+                Text("·")
+                Text(streakLabel)
+                Spacer()
+                Text("\(dayManager.readTodayCount) of \(dayManager.dailyTotal) read")
+            }
+            .font(Typo.meta)
+            .foregroundColor(theme.current.textSecondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+
+            Rule(opacity: 0.35)
+        }
+        .padding(.top, 8)
+    }
+
+    // MARK: - Footer
+
+    private var endOfEdition: some View {
+        VStack(spacing: 10) {
+            Text("✦")
+                .foregroundColor(theme.current.accent)
+            Text(dayManager.hasReadAllToday
+                 ? "You’ve read the whole edition."
+                 : "End of today’s edition")
+                .font(.system(.body, design: .serif).italic())
+                .foregroundColor(theme.current.textPrimary)
+            Text("The next edition arrives tomorrow morning.")
+                .font(Typo.meta)
+                .foregroundColor(theme.current.textSecondary)
+
+            #if DEBUG
+            Button("Test Promotion") {
+                promoFull = rankProgress.fullTitle
+                promoTitleOnly = rankProgress.titleOnly
+                showPromotion = true
+            }
+            .font(Typo.meta)
+            .padding(.top, 12)
+            #endif
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 28)
     }
 
     private var streakLabel: String {

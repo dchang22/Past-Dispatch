@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// The reader's clippings: stories they saved, in the same newspaper layout.
 struct SavedView: View {
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var dayManager: DailyFactsManager
@@ -7,47 +8,49 @@ struct SavedView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // BACKGROUND LAYERS
                 ThemedBackground()
 
-                // CONTENT
-                if dayManager.savedFacts.isEmpty {
-                    VStack(spacing: 12) {
-                        Image(systemName: "bookmark").font(.largeTitle)
-                            .foregroundColor(theme.current.textSecondary)
-                        Text("No saved facts yet")
-                            .foregroundColor(theme.current.textSecondary)
-                    }
-                } else {
-                    List {
-                        Section {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // Section header
+                        VStack(alignment: .leading, spacing: 8) {
+                            Kicker(text: Brand.name)
+                            Text("Saved Clippings")
+                                .font(.system(size: 32, weight: .bold, design: .serif))
+                                .foregroundColor(theme.current.textPrimary)
+                            DoubleRule()
+                        }
+                        .padding(.top, 8)
+
+                        if dayManager.savedFacts.isEmpty {
+                            VStack(spacing: 10) {
+                                Text("Nothing clipped yet.")
+                                    .font(.system(.title3, design: .serif).italic())
+                                    .foregroundColor(theme.current.textPrimary)
+                                Text("Tap Save on any story to keep it here.")
+                                    .font(Typo.meta)
+                                    .foregroundColor(theme.current.textSecondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 60)
+                        } else {
                             ForEach(dayManager.savedFacts) { fact in
                                 NavigationLink {
                                     FactDetailView(fact: fact)
                                 } label: {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text(fact.title)
-                                            .font(.headline)
-                                            .foregroundColor(theme.current.textPrimary)
-                                        Text(fact.body)
-                                            .font(.subheadline)
-                                            .foregroundColor(theme.current.textSecondary)
-                                            .lineLimit(2)
-                                    }
-                                    .padding(.vertical, 6)
+                                    ArticleRow(fact: fact)
                                 }
-                                .listRowBackground(theme.current.card)
+                                .buttonStyle(.plain)
+
+                                Rule(opacity: 0.35)
                             }
-                        } header: {
-                            Text("Saved")
                         }
                     }
-                    .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
-                    .background(Color.clear)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 40)
                 }
             }
-            .navigationTitle("Saved")
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 }

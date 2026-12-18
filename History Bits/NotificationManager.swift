@@ -23,7 +23,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         } else if h >= 11 && h < 17 {
             return "Take a break from work and learn something new 🧠"
         } else {
-            return "Unwind from a long day with a quick history bit 🌙"
+            return "Unwind from a long day with today’s dispatch 🌙"
         }
     }
 
@@ -79,7 +79,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         let text = body ?? blurbForTime(hour: hour, minute: minute)
 
         let content = UNMutableNotificationContent()
-        content.title = "History Bits"
+        content.title = Brand.name
         content.body = text
         content.sound = .default
 
@@ -99,7 +99,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
 
     func scheduleOneOff(in seconds: TimeInterval, body: String) async {
         let content = UNMutableNotificationContent()
-        content.title = "History Bits"
+        content.title = Brand.name
         content.body = body
         content.sound = .default
 

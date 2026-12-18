@@ -1,6 +1,6 @@
 import SwiftUI
 /// Full-screen animated splash shown on launch.
-/// - Shows the helmet + “History Bits”
+/// - Shows the helmet + the app name
 /// - Animates a “bite” out of the helmet
 /// - Fades out, then calls `onFinished()`
 struct SplashView: View {
@@ -20,7 +20,7 @@ struct SplashView: View {
                         .frame(width: min(220, geo.size.width * 0.45),
                                height: min(220, geo.size.width * 0.45))
                         .foregroundStyle(theme.current.textPrimary)
-                    Text("History Bits")
+                    Text(Brand.name)
                         .font(.system(size: 34, weight: .bold, design: .serif))
                         .kerning(0.5)
                         .foregroundStyle(theme.current.textPrimary)
