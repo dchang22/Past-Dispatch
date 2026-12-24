@@ -7,9 +7,9 @@ import Foundation
 /// only let it read briefs whose Dispatch has already been released.
 enum DispatchService {
     // Fill these in from Supabase: Project Settings → API Keys (and the project URL).
-    // While they are empty, the app builds each Dispatch from the bundled facts.json.
-    static let projectURL = ""          // e.g. "https://abcdefghijkl.supabase.co"
-    static let publishableKey = ""      // starts with "sb_publishable_"
+    // If they are emptied, the app builds each Dispatch from the bundled facts.json.
+    static let projectURL = "https://ljnzhzwotzgbpsdmudgv.supabase.co"
+    static let publishableKey = "sb_publishable_sV3brQZqLAzsZX-5dq9Sew_5xpvurLp"
 
     static var isConfigured: Bool { !projectURL.isEmpty && !publishableKey.isEmpty }
 
