@@ -51,5 +51,11 @@ device so saved clippings open offline.
 - The secret key bypasses those rules. Keep it out of the app, the repo and chat.
 
 ## Regenerating the seed
-`python3 supabase/build_seed.py path/to/new_briefs.json` rebuilds `supabase/seed.sql`.
+`python3 supabase/build_seed.py supabase/claude_drafts.json` rebuilds `supabase/seed.sql`.
 Running a seed again is safe: briefs whose subject already exists are skipped.
+
+## Longer briefs (December 2026)
+Briefs moved from ~75–100 words to ~180–200. `supabase/lengthen_briefs.sql` (built by
+`build_lengthen.py`) replaces the body of every brief already in the database, matching
+library briefs by id and Claude's drafts by subject. It touches only `body`, so schedules,
+statuses and headlines stay, but any body edits made in the Control Center are overwritten.

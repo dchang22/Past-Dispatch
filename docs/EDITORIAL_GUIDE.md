@@ -8,7 +8,7 @@ you would be proud to say you read this morning.
 - **Headline:** one declarative sentence, sentence case, ending in a period. Lead with
   the surprising or specific detail ("Sweden, not Moscow, first told the world about
   Chernobyl."), not a vague teaser ("When the sky turned radioactive.").
-- **Body:** 4–6 complete sentences, about 75–100 words.
+- **Body:** about 180–200 words (loose: 170–210 is fine), usually 9–12 complete sentences. Long enough to give the setting, the story and why it mattered; never padded.
 - **Tags:** two labels, `[era or region, topic]`, e.g. `["Ancient History", "Engineering"]`.
   The first tag is shown as the section label.
 - **Source:** a link to a reputable reference article for the topic.

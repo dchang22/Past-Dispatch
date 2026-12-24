@@ -1,7 +1,7 @@
 import Foundation
 import Combine
 
-/// Tracks reading streaks: consecutive days on which the reader opened at least one fact.
+/// Tracks reading streaks: consecutive days on which the reader opened at least one brief.
 /// (Opening the app without reading no longer counts.)
 @MainActor
 final class StreakStore: ObservableObject {
@@ -36,7 +36,7 @@ final class StreakStore: ObservableObject {
         return calendar.isDateInToday(last)
     }
 
-    /// Call when the reader opens one of today's facts. Safe to call many times a day.
+    /// Call when the reader opens one of today’s briefs. Safe to call many times a day.
     func recordRead() {
         let today = Date()
 

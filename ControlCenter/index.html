@@ -216,7 +216,7 @@ ol.slots .ctl button{min-height:32px;padding:2px 8px;border-color:var(--rule)}
     <!-- New -->
     <section id="tab-new" class="hidden">
       <h2>Write a new brief</h2>
-      <p class="sub">Follow the editorial guide: one-sentence headline, 4–6 sentences of body (about 75–100 words), two categories, and a source.</p>
+      <p class="sub">Follow the editorial guide: one-sentence headline, a body of about 180–200 words, two categories, and a source.</p>
       <div id="newForm"></div>
     </section>
   </main>
@@ -399,7 +399,7 @@ function articleHTML(b, extra = "") {
     <div class="headline">${esc(b.headline)}</div>
     <p class="bodytext">${esc(b.body)}</p>
     <div class="meta">${flag(b)}
-      <span class="${w < 70 || w > 105 ? "short" : ""}">${w} words · ${sentences(b.body)} sentences</span>
+      <span class="${w < 165 || w > 215 ? "short" : ""}">${w} words · ${sentences(b.body)} sentences</span>
       ${b.subject ? `<span>Subject: ${esc(b.subject)}</span>` : ""}
       ${b.source_url ? `<a href="${esc(b.source_url)}" target="_blank" rel="noopener">Source ↗</a>` : `<span class="short">No source</span>`}
       ${b.notes ? `<span>Note: ${esc(b.notes)}</span>` : ""}
@@ -503,7 +503,7 @@ function wireForm(base) {
   const update = () => {
     const f = {...base, ...readForm()};
     const w = words(f.body), s = sentences(f.body);
-    $("eCount").innerHTML = `<span class="${w < 70 || w > 105 ? "short" : ""}">${w} words</span> · <span class="${s < 4 || s > 6 ? "short" : ""}">${s} sentences</span> (aim for 75–100 words, 4–6 sentences)`;
+    $("eCount").innerHTML = `<span class="${w < 165 || w > 215 ? "short" : ""}">${w} words</span> · ${s} sentences (aim for about 180–200 words)`;
     $("ePrev").innerHTML = `<div class="kicker">${esc(f.tags.join(" · "))}</div><div class="headline">${esc(f.headline || "Headline")}</div><p class="bodytext">${esc(f.body || "Body text")}</p>`;
   };
   ["eHead", "eBody", "eTag1", "eTag2"].forEach(id => $(id).addEventListener("input", update));
